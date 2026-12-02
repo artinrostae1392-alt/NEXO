@@ -542,9 +542,9 @@ namespace Nexo.Core
         private void RefreshCareers()
         {
             if(careersStatus==null)return;
-            if(selectedCareer<0){careersStatus.text="Cash: $"+money.ToString("N0")+"\\nSelect one of the 10 careers below. Each career has a permanent unlock.";return;}
+            if(selectedCareer<0){careersStatus.text="Cash: $"+money.ToString("N0")+"\nSelect one of the 10 careers below. Each career has a permanent unlock.";return;}
             int i=selectedCareer;
-            careersStatus.text=careerNames[i]+"\\n"+careerTasks[i]+"\\n"+(careerOwned[i]?"UNLOCKED":"Unlock cost: $"+careerCosts[i])+"  |  Task reward: $"+careerRewards[i]+"  |  Work cooldown: 15 sec";
+            careersStatus.text=careerNames[i]+"\n"+careerTasks[i]+"\n"+(careerOwned[i]?"UNLOCKED":"Unlock cost: $"+careerCosts[i])+"  |  Task reward: $"+careerRewards[i]+"  |  Work cooldown: 15 sec";
         }
 
         private void CloseCareers(){if(careersPanel!=null)careersPanel.SetActive(false);}
