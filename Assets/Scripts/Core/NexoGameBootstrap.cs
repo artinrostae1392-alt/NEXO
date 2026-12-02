@@ -27,7 +27,7 @@ namespace Nexo.Core
         private const string SaveHotel = "nexo_hotel_room";
         private const string SaveX = "nexo_player_x";
         private const string SaveZ = "nexo_player_z";
-        private bool driving, jobActive, hotelRoomRented, dead;
+        private bool driving, jobActive, hotelRoomRented, dead, gameStarted;
         private float hunger=100f, thirst=100f, rest=100f, health=100f;
         private Vector3 destination;
         private Transform beacon;
@@ -64,7 +64,7 @@ namespace Nexo.Core
 
         private void Update()
         {
-            if (!dead) UpdateNeeds();
+            if (!dead && gameStarted) UpdateNeeds();
             if (jobActive)
             {
                 Vector3 p = driving ? car.transform.position : player.position;
@@ -338,6 +338,7 @@ namespace Nexo.Core
 
         private void StartGame()
         {
+            gameStarted=true;
             if(menuOverlay!=null) menuOverlay.SetActive(false);
             Message("Welcome to the city. Walk to the car or start a delivery.");
         }
