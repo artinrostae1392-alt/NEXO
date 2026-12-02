@@ -1,0 +1,60 @@
+name: Build NEXO Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '.github/workflows/build-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build ARM64 Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: 2022.3.62f1
+          targetPlatform: Android
+          buildMethod: Nexo.EditorTools.NexoAndroidBuild.BuildAndroid
+          androidAppBundle: false
+          allowDirtyBuild: true
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          test -s Build/NEXO.apk
+          ls -lh Build/NEXO.apk
+
+      - name: Package APK inside ZIP
+        run: |
+          mkdir -p release
+          cp Build/NEXO.apk release/NEXO.apk
+          cd release
+          zip -9 NEXO-Android.zip NEXO.apk
+
+      - name: Upload APK ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXO-Android
+          path: release/NEXO-Android.zip
+          if-no-files-found: error
+          retention-days: 14
