@@ -14,6 +14,10 @@ namespace Nexo.Core
         private ThirdPersonMotor motor;
         private ThirdPersonCameraRig rig;
         private NexoVehicleController car;
+        private NexoVehicleController[] vehicles;
+        private NexoVehicleController activeVehicle;
+        private Text fuelLabel;
+        private readonly Vector3 fuelStationPosition = new Vector3(18f,0f,36f);
         private Transform player;
         private Renderer playerRenderer;
         private Text moneyLabel, messageLabel, carLabel, jobLabel;
@@ -86,11 +90,13 @@ namespace Nexo.Core
             for(int i=0;i<careerOwned.Length;i++) careerOwned[i]=PlayerPrefs.GetInt("nexo_career_"+careerKeys[i],0)==1;
             BuildLighting();
             BuildCity();
+            BuildFuelStation();
             BuildHotel();
             BuildPlayer();
             player.position = new Vector3(PlayerPrefs.GetFloat(SaveX, 4f), 0f, PlayerPrefs.GetFloat(SaveZ, -14f));
             BuildCar();
             BuildHud();
+            RefreshFuelLabel();
             RefreshNeeds();
             Message("Welcome to NEXO City. Explore the district and take a delivery job.");
         }
@@ -100,7 +106,7 @@ namespace Nexo.Core
             if (!dead && gameStarted) UpdateNeeds();
             if (jobActive)
             {
-                Vector3 p = driving ? car.transform.position : player.position;
+                Vector3 p = driving && activeVehicle != null ? activeVehicle.transform.position : player.position;
                 if (Vector3.Distance(p, destination) < 4.5f)
                 {
                     jobActive = false;
@@ -112,9 +118,10 @@ namespace Nexo.Core
                     Message("Delivery complete  +$" + reward.ToString("N0"));
                 }
             }
+            if (driving && activeVehicle != null) RefreshFuelLabel();
             if (mapDot != null)
             {
-                Vector3 p = driving ? car.transform.position : player.position;
+                Vector3 p = driving && activeVehicle != null ? activeVehicle.transform.position : player.position;
                 mapDot.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(p.x * .55f,-105f,105f), Mathf.Clamp(p.z * .55f,-48f,48f));
                 if (destinationDot != null)
                 {
@@ -284,6 +291,77 @@ namespace Nexo.Core
 
         private void BuildCar()
         {
+            vehicles = new NexoVehicleController[4];
+            vehicles[0] = CreateVehicle("Saipa Pride 131",new Vector3(10,.65f,-14),new Color(.78f,.78f,.72f),false,42f,.055f);
+            vehicles[1] = CreateVehicle("Peugeot 405",new Vector3(16,.65f,-14),new Color(.12f,.25f,.62f),false,70f,.075f);
+            vehicles[2] = CreateVehicle("Samand LX",new Vector3(22,.65f,-14),new Color(.72f,.16f,.12f),false,66f,.072f);
+            vehicles[3] = CreateVehicle("NEXO Fuel Tanker",new Vector3(29,.85f,-14),new Color(.9f,.62f,.12f),true,220f,.16f);
+            car=vehicles[0];
+        }
+
+        private NexoVehicleController CreateVehicle(string vehicleName,Vector3 position,Color paint,bool tanker,float capacity,float consumption)
+        {
+            GameObject body=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.name=vehicleName; body.transform.position=position;
+            body.transform.localScale=tanker?new Vector3(2.5f,1.15f,5.8f):new Vector3(2f,.72f,4.2f);
+            body.GetComponent<Renderer>().material=Mat(paint);
+            body.AddComponent<Rigidbody>();
+            NexoVehicleController controller=body.AddComponent<NexoVehicleController>();
+            controller.ConfigureFuel(capacity,PlayerPrefs.GetFloat("nexo_fuel_"+vehicleName,capacity),consumption);
+            Material tire=Mat(new Color(.035f,.04f,.045f));
+            float side=tanker?1.22f:1.02f;
+            float axle=tanker?1.9f:1.35f;
+            for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
+            {
+                GameObject wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                wheel.transform.SetParent(body.transform,false);
+                wheel.transform.localPosition=new Vector3(x*side,-.32f,z*axle);
+                wheel.transform.localRotation=Quaternion.Euler(0,0,90);
+                wheel.transform.localScale=new Vector3(tanker?.82f:.68f,.22f,tanker?.82f:.68f);
+                wheel.GetComponent<Renderer>().sharedMaterial=tire;
+                Destroy(wheel.GetComponent<Collider>());
+            }
+            if(tanker)
+            {
+                GameObject tank=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                tank.name="Fuel Tank"; tank.transform.SetParent(body.transform,false);
+                tank.transform.localPosition=new Vector3(0,.88f,.35f);
+                tank.transform.localRotation=Quaternion.Euler(90,0,0);
+                tank.transform.localScale=new Vector3(1.7f,3.8f,1.7f);
+                tank.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.78f,.8f,.82f));
+                Destroy(tank.GetComponent<Collider>());
+                Cube("Tanker Cab",body.transform.position+new Vector3(0,.85f,-2.05f),new Vector3(2.35f,1.45f,1.45f),Mat(paint),false);
+            }
+            else
+            {
+                GameObject cabin=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cabin.transform.SetParent(body.transform,false); cabin.transform.localPosition=new Vector3(0,.62f,-.2f);
+                cabin.transform.localScale=new Vector3(1.62f,.72f,1.9f);
+                cabin.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.12f,.22f,.28f));
+                Destroy(cabin.GetComponent<Collider>());
+                GameObject hood=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                hood.transform.SetParent(body.transform,false); hood.transform.localPosition=new Vector3(0,.2f,1.35f);
+                hood.transform.localScale=new Vector3(1.92f,.35f,1.2f);
+                hood.GetComponent<Renderer>().sharedMaterial=Mat(paint); Destroy(hood.GetComponent<Collider>());
+                for(int x=-1;x<=1;x+=2) Cube("Headlight",body.transform.position+new Vector3(x*.68f,.12f,2.12f),new Vector3(.35f,.2f,.08f),Mat(new Color(1f,.88f,.55f),true),false);
+            }
+            return controller;
+        }
+
+        private void BuildFuelStation()
+        {
+            Vector3 p=fuelStationPosition;
+            Cube("NEXO Fuel Station Lot",p+new Vector3(0,.04f,0),new Vector3(24,.08f,20),Mat(new Color(.22f,.25f,.25f)),false);
+            Cube("Fuel Station Canopy",p+new Vector3(0,4,0),new Vector3(18,.45f,12),Mat(new Color(.9f,.9f,.86f)),false);
+            for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
+                Cube("Canopy Support",p+new Vector3(x*8,2,z*5),new Vector3(.35f,4,.35f),Mat(new Color(.78f,.12f,.08f)),false);
+            for(int i=-1;i<=1;i++)
+            {
+                Cube("Fuel Pump",p+new Vector3(i*5,1.1f,-1),new Vector3(1.1f,2.2f,1),Mat(new Color(.82f,.84f,.86f)));
+                Cube("Fuel Pump Screen",p+new Vector3(i*5,1.45f,-1.53f),new Vector3(.65f,.42f,.08f),Mat(new Color(.04f,.12f,.15f),true),false);
+            }
+            Cube("Fuel Station Sign",p+new Vector3(0,6.2f,5.8f),new Vector3(8,1.3f,.3f),Mat(new Color(.72f,.08f,.06f)),false);
+        }
             GameObject body=GameObject.CreatePrimitive(PrimitiveType.Cube);
             body.name="NEXO Compact"; body.transform.position=new Vector3(10,.75f,-14);
             body.transform.localScale=new Vector3(2.1f,.85f,4.1f);
@@ -351,6 +429,8 @@ namespace Nexo.Core
             ButtonUi(root,"BUY WATER $15",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(335,55),BuyWater,out _);
             ButtonUi(root,"JOBS & FOOD MARKET",new Vector2(0,0),new Vector2(0,0),new Vector2(300,58),new Vector2(520,55),OpenEconomy,out _);
             ButtonUi(root,"10 CITY CAREERS",new Vector2(0,0),new Vector2(0,0),new Vector2(260,58),new Vector2(790,55),OpenCareers,out _);
+            ButtonUi(root,"REFUEL $2 / UNIT",new Vector2(1,0),new Vector2(1,0),new Vector2(270,58),new Vector2(-165,55),RefuelVehicle,out _);
+            fuelLabel=Label(root,"FUEL: --",18,new Color(1f,.83f,.32f),TextAnchor.MiddleCenter,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(300,42)); fuelLabel.rectTransform.anchoredPosition=new Vector2(0,-25);
             ButtonUi(root,"RENT HOTEL $120",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(260,58),new Vector2(0,55),RentHotel,out _);
             ButtonUi(root,"REST IN ROOM",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(220,58),new Vector2(0,120),RestInHotel,out _);
             ButtonUi(root,"DELIVERY JOB",new Vector2(0,1),new Vector2(0,1),new Vector2(300,70),new Vector2(170,-160),StartJob,out jobLabel);
@@ -549,6 +629,30 @@ namespace Nexo.Core
 
         private void CloseCareers(){if(careersPanel!=null)careersPanel.SetActive(false);}
 
+
+        private void RefreshFuelLabel()
+        {
+            if(fuelLabel==null)return;
+            if(driving && activeVehicle!=null)
+                fuelLabel.text="FUEL  "+activeVehicle.Fuel.ToString("0.0")+" / "+activeVehicle.FuelCapacity.ToString("0")+" L";
+            else fuelLabel.text="FUEL  Enter a vehicle";
+        }
+
+        private void RefuelVehicle()
+        {
+            if(!driving || activeVehicle==null){Message("Enter a vehicle before refueling.");return;}
+            if(Vector3.Distance(activeVehicle.transform.position,fuelStationPosition)>16f)
+            {Message("Drive to the NEXO fuel station first.");return;}
+            float missing=activeVehicle.FuelCapacity-activeVehicle.Fuel;
+            if(missing<.5f){Message("The tank is already full.");return;}
+            int cost=Mathf.CeilToInt(missing*2f);
+            if(money<cost){Message("You need $"+cost+" to fill this tank.");return;}
+            money-=cost;
+            activeVehicle.AddFuel(missing);
+            RefreshMoney();RefreshFuelLabel();
+            Message("Tank filled: "+missing.ToString("0")+" L. Paid $"+cost+".");
+        }
+
         private void StartJob()
         {
             if(jobActive){Message("Complete your current delivery first.");return;}
@@ -577,17 +681,24 @@ namespace Nexo.Core
         {
             if(!driving)
             {
-                if(Vector3.Distance(player.position,car.transform.position)>4.5f){Message("Walk closer to the car first.");return;}
-                driving=true; motor.SetMoveInput(Vector2.zero); motor.enabled=false; playerRenderer.enabled=false;
-                car.SetOccupied(true); rig.SetTarget(car.transform); carLabel.text="EXIT VEHICLE";
-                Message("You are driving. Use the joystick.");
+                NexoVehicleController nearest=null; float nearestDistance=5.5f;
+                if(vehicles!=null) foreach(NexoVehicleController vehicle in vehicles)
+                {
+                    float distance=Vector3.Distance(player.position,vehicle.transform.position);
+                    if(distance<nearestDistance){nearestDistance=distance;nearest=vehicle;}
+                }
+                if(nearest==null){Message("Walk closer to a vehicle first.");return;}
+                if(!nearest.HasFuel){Message("This vehicle is out of fuel. Take it to a fuel station.");return;}
+                activeVehicle=nearest; car=nearest; driving=true; motor.SetMoveInput(Vector2.zero); motor.enabled=false; playerRenderer.enabled=false;
+                activeVehicle.SetOccupied(true); rig.SetTarget(activeVehicle.transform); carLabel.text="EXIT VEHICLE";
+                Message("Driving: "+activeVehicle.name+". Fuel "+activeVehicle.Fuel.ToString("0")+" / "+activeVehicle.FuelCapacity.ToString("0"));
             }
             else
             {
-                driving=false; car.SetDriveInput(Vector2.zero); car.SetOccupied(false);
-                player.position=car.transform.position+car.transform.right*2.2f+Vector3.up*.1f;
+                driving=false; activeVehicle.SetDriveInput(Vector2.zero); activeVehicle.SetOccupied(false);
+                player.position=activeVehicle.transform.position+activeVehicle.transform.right*2.2f+Vector3.up*.1f;
                 playerRenderer.enabled=true; motor.enabled=true; rig.SetTarget(player);
-                carLabel.text="ENTER VEHICLE"; Message("You left the car.");
+                activeVehicle=null; carLabel.text="ENTER VEHICLE"; Message("You left the vehicle.");
             }
         }
 
@@ -602,7 +713,8 @@ namespace Nexo.Core
             PlayerPrefs.SetInt(SaveBread,breadCount);PlayerPrefs.SetInt(SaveSandwich,sandwichCount);PlayerPrefs.SetInt(SaveSoup,soupCount);
             PlayerPrefs.SetInt(SaveBaker,bakerJob?1:0);PlayerPrefs.SetInt(SaveChef,chefJob?1:0);
             for(int i=0;i<careerOwned.Length;i++) PlayerPrefs.SetInt("nexo_career_"+careerKeys[i],careerOwned[i]?1:0);
-            Vector3 position = driving ? car.transform.position : player.position;
+            Vector3 position = driving && activeVehicle != null ? activeVehicle.transform.position : player.position;
+            if(vehicles!=null) foreach(NexoVehicleController vehicle in vehicles) if(vehicle!=null) PlayerPrefs.SetFloat("nexo_fuel_"+vehicle.name,vehicle.Fuel);
             PlayerPrefs.SetFloat(SaveX, position.x);
             PlayerPrefs.SetFloat(SaveZ, position.z);
             PlayerPrefs.Save();
