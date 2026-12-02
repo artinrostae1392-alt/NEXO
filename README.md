@@ -40,3 +40,10 @@ The online backend and separate server manager app live in [NEXO-SERVER](https:/
 ## Performance notes
 
 The first target is Samsung Galaxy A70 at around 30 FPS. The generated prototype uses basic meshes and materials; profile on-device before increasing draw distance, lighting quality, or object density.
+
+
+## City careers prototype
+
+The current career menu includes ten unlockable careers: Fuel Producer, Fuel Tanker Driver, Miner, Carpenter, Fisher, Farmer, Mechanic, Taxi Driver, Construction Worker, and Recycler. Career unlocks persist locally, each career has its own unlock cost and task payout, and work orders have a 15-second cooldown.
+
+This is an early career-loop prototype, not yet a full RP City-style job simulation. Dedicated workplaces, vehicles/tools, route-based tasks, production chains (including refinery-to-gas-station fuel logistics), and multiplayer player trading still need implementation. The Unity project has not yet been compiled or device-tested.
