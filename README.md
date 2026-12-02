@@ -1,39 +1,38 @@
 # NEXO
 
-Mobile open-world city roleplay game for Android. The project is being built as an original game inspired by the broad life-simulation genre; it does not reuse RP City assets or proprietary content.
+NEXO is an original Android open-world city roleplay prototype built with Unity. The first playable milestone focuses on a compact urban district and offline gameplay.
 
-## Target
-- Engine: Unity (Android)
-- First target device: Samsung Galaxy A70
-- Orientation: landscape
-- Initial performance target: stable 30 FPS
-- Offline play must work without the online service.
+## Current prototype scope
 
-## Development status
-This repository is the clean NEXO project workspace. The first milestone is a playable vertical slice, not a feature-complete game. No APK is considered ready until a real Android build and device test have passed.
+- Procedurally generated city block with roads, sidewalks, multi-storey buildings, windows, street lights, parks and trees.
+- Third-person player movement and independent touch camera.
+- On-screen movement joystick and camera drag area.
+- One drivable compact car with enter/exit interaction.
+- Delivery job with a blue destination beacon and distance-based reward.
+- Starting wallet of $15,000.
+- Offline save of wallet and player position.
+- Landscape orientation target and 30 FPS cap for the first Android device target.
 
-## Vertical-slice milestones
-1. Main menu and character creator
-2. One optimized city district
-3. Third-person movement and touch camera
-4. Minimap and HUD
-5. One drivable vehicle
-6. Vehicle showroom
-7. Delivery job with distance-based reward
-8. Offline save data
-9. Online room connection to NEXO-SERVER
+This is an early gameplay slice, not the finished NEXO game. It does not yet include the full character creator, vehicle showroom, NPC traffic, houses, shops, in-game phone, weather/day-night cycle, or online multiplayer integration.
 
-## Unity setup
-Open this repository root in a compatible Unity Editor with Android Build Support installed. The repository currently contains source scaffolding; create/open the Unity project in the Editor before building an APK.
+## Open in Unity
 
-## Architecture
-- `Assets/Scripts/Core`: bootstrap and shared services
-- `Assets/Scripts/Player`: player movement
-- `Assets/Scripts/Networking`: online transport adapters
-- `Assets/Scenes`: game scenes (to be authored in Unity)
-- `Docs`: technical design and milestones
+1. Install Unity **2022.3 LTS** with Android Build Support, Android SDK & NDK tools, and OpenJDK.
+2. Open this repository root as a Unity project.
+3. Wait for Unity to import packages and compile scripts.
+4. In the Unity menu, choose **NEXO → Generate Playable City Scene**.
+5. Open `Assets/Scenes/NexoCity.unity` if it is not already open, then press Play.
 
-The online server is maintained separately in [NEXO-SERVER](https://github.com/artinrostae1392-alt/NEXO-SERVER).
+The editor menu creates the initial scene and adds it to Build Settings. The city is generated at runtime from original primitive-based geometry; replace these prototype visuals with optimized original assets during the art pass.
 
-## License and assets
-Use original or appropriately licensed models, textures, sounds, fonts and other assets. Do not commit credentials, private tokens, or production secrets.
+## Android build
+
+Switch the Unity build target to Android, set the package identifier, confirm Landscape orientation, then use Build. A real APK has not yet been built or tested from this repository. Do not treat source commits as proof of a working device build.
+
+## Online service
+
+The online backend and separate server manager app live in [NEXO-SERVER](https://github.com/artinrostae1392-alt/NEXO-SERVER). The current city prototype runs offline and is not yet connected to the online backend.
+
+## Performance notes
+
+The first target is Samsung Galaxy A70 at around 30 FPS. The generated prototype uses basic meshes and materials; profile on-device before increasing draw distance, lighting quality, or object density.
