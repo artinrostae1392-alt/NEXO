@@ -371,29 +371,6 @@ namespace Nexo.Core
             }
             Cube("Fuel Station Sign",p+new Vector3(0,6.2f,5.8f),new Vector3(8,1.3f,.3f),Mat(new Color(.72f,.08f,.06f)),false);
         }
-            GameObject body=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            body.name="NEXO Compact"; body.transform.position=new Vector3(10,.75f,-14);
-            body.transform.localScale=new Vector3(2.1f,.85f,4.1f);
-            body.GetComponent<Renderer>().material=Mat(new Color(.07f,.42f,.58f));
-            body.AddComponent<Rigidbody>(); car=body.AddComponent<NexoVehicleController>();
-            Material tire=Mat(new Color(.05f,.06f,.07f));
-            for(int side=-1;side<=1;side+=2) for(int axle=-1;axle<=1;axle+=2)
-            {
-                GameObject wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                wheel.transform.SetParent(body.transform,false);
-                wheel.transform.localPosition=new Vector3(side*1.03f,-.3f,axle*1.35f);
-                wheel.transform.localRotation=Quaternion.Euler(0,0,90);
-                wheel.transform.localScale=new Vector3(.68f,.22f,.68f);
-                wheel.GetComponent<Renderer>().sharedMaterial=tire;
-                Destroy(wheel.GetComponent<Collider>());
-            }
-            GameObject glass=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            glass.transform.SetParent(body.transform,false); glass.transform.localPosition=new Vector3(0,.68f,-.25f);
-            glass.transform.localScale=new Vector3(1.7f,.65f,1.55f);
-            glass.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.12f,.24f,.3f));
-            Destroy(glass.GetComponent<Collider>());
-        }
-
         private void BuildHud()
         {
             if(EventSystem.current==null) new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
