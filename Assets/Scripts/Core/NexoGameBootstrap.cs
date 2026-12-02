@@ -440,7 +440,10 @@ namespace Nexo.Core
             ButtonUi(panel.rectTransform,"SELL BREAD TO SYSTEM  $18",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(390,25),SellBread,out _);
             ButtonUi(panel.rectTransform,"SELL SANDWICH  $42",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(-195,-55),SellSandwich,out _);
             ButtonUi(panel.rectTransform,"SELL SOUP  $55",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(195,-55),SellSoup,out _);
-            ButtonUi(panel.rectTransform,"CLOSE",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(260,58),new Vector2(0,-180),CloseEconomy,out _);
+            ButtonUi(panel.rectTransform,"BUY SYSTEM BREAD $45",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(-390,-135),BuySystemBread,out _);
+            ButtonUi(panel.rectTransform,"BUY SYSTEM SANDWICH $95",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(0,-135),BuySystemSandwich,out _);
+            ButtonUi(panel.rectTransform,"BUY SYSTEM SOUP $110",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(390,-135),BuySystemSoup,out _);
+            ButtonUi(panel.rectTransform,"CLOSE",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(260,58),new Vector2(0,-230),CloseEconomy,out _);
             RefreshEconomy();
         }
         private void RefreshEconomy()
@@ -459,6 +462,9 @@ namespace Nexo.Core
         private void SellBread(){if(breadCount<1){Message("You have no bread to sell.");return;}breadCount--;money+=18;SaveProgress();RefreshMoney();RefreshEconomy();Message("Bread sold to the system for $18.");}
         private void SellSandwich(){if(sandwichCount<1){Message("You have no sandwich to sell.");return;}sandwichCount--;money+=42;SaveProgress();RefreshMoney();RefreshEconomy();Message("Sandwich sold to the system for $42.");}
         private void SellSoup(){if(soupCount<1){Message("You have no soup to sell.");return;}soupCount--;money+=55;SaveProgress();RefreshMoney();RefreshEconomy();Message("Soup sold to the system for $55.");}
+        private void BuySystemBread(){if(money<45){Message("System bread costs $45.");return;}money-=45;hunger=Mathf.Min(100,hunger+35);SaveProgress();RefreshMoney();RefreshNeeds();RefreshEconomy();Message("System bread purchased.");}
+        private void BuySystemSandwich(){if(money<95){Message("System sandwich costs $95.");return;}money-=95;hunger=Mathf.Min(100,hunger+55);SaveProgress();RefreshMoney();RefreshNeeds();RefreshEconomy();Message("System sandwich purchased.");}
+        private void BuySystemSoup(){if(money<110){Message("System soup costs $110.");return;}money-=110;hunger=Mathf.Min(100,hunger+60);SaveProgress();RefreshMoney();RefreshNeeds();RefreshEconomy();Message("System soup purchased.");}
 
         private void StartJob()
         {
