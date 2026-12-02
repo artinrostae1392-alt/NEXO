@@ -412,7 +412,9 @@ namespace Nexo.Core
         private GameObject Cube(string name,Vector3 p,Vector3 scale,Material material,bool collider=true)
         {
             GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=name;o.transform.position=p;o.transform.localScale=scale;
-            o.GetComponent<Renderer>().sharedMaterial=material;if(!collider)Destroy(o.GetComponent<Collider>());return o;
+            Renderer renderer=o.GetComponent<Renderer>();renderer.sharedMaterial=material;
+            if(!collider){Destroy(o.GetComponent<Collider>());renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;}
+            return o;
         }
 
         private Material Mat(Color color,bool emission=false)
