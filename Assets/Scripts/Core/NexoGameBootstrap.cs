@@ -17,6 +17,7 @@ namespace Nexo.Core
         private Transform player;
         private Renderer playerRenderer;
         private Text moneyLabel, messageLabel, carLabel, jobLabel;
+        private Image mapDot, destinationDot;
         private int money = 15000, reward;
         private const string SaveMoney = "nexo_money";
         private const string SaveX = "nexo_player_x";
@@ -63,6 +64,16 @@ namespace Nexo.Core
                     SaveProgress();
                     jobLabel.text = "NEW DELIVERY";
                     Message("Delivery complete  +$" + reward.ToString("N0"));
+                }
+            }
+            if (mapDot != null)
+            {
+                Vector3 p = driving ? car.transform.position : player.position;
+                mapDot.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(p.x * .55f,-105f,105f), Mathf.Clamp(p.z * .55f,-48f,48f));
+                if (destinationDot != null)
+                {
+                    destinationDot.gameObject.SetActive(jobActive);
+                    if (jobActive) destinationDot.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(destination.x * .55f,-105f,105f), Mathf.Clamp(destination.z * .55f,-48f,48f));
                 }
             }
             if (messageLabel != null && Time.time > messageEnd) messageLabel.text = "";
@@ -246,8 +257,15 @@ namespace Nexo.Core
             RectTransform root=go.GetComponent<RectTransform>();
             Image moneyBox=Panel(root,"Wallet",new Vector2(0,1),new Vector2(0,1),new Vector2(300,82),new Vector2(170,-65),new Color(.03f,.08f,.12f,.88f));
             moneyLabel=Label(moneyBox.rectTransform,"$"+money.ToString("N0"),30,new Color(.4f,.95f,.7f),TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
-            Image map=Panel(root,"District Map",new Vector2(1,1),new Vector2(1,1),new Vector2(260,145),new Vector2(-155,-110),new Color(.03f,.08f,.12f,.88f));
-            Label(map.rectTransform,"NEXO CITY",22,Color.white,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
+            Image map=Panel(root,"District Map",new Vector2(1,1),new Vector2(1,1),new Vector2(260,145),new Vector2(-155,-110),new Color(.03f,.08f,.12f,.92f));
+            Panel(map.rectTransform,"Map Avenue",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(20,130),Vector2.zero,new Color(.42f,.48f,.52f));
+            Panel(map.rectTransform,"Map Cross Street",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(245,16),Vector2.zero,new Color(.42f,.48f,.52f));
+            Panel(map.rectTransform,"Map Park",new Vector2(.18f,.25f),new Vector2(.18f,.25f),new Vector2(45,28),new Vector2(0,0),new Color(.15f,.42f,.24f));
+            Panel(map.rectTransform,"Map Park",new Vector2(.82f,.75f),new Vector2(.82f,.75f),new Vector2(45,28),new Vector2(0,0),new Color(.15f,.42f,.24f));
+            mapDot=Panel(map.rectTransform,"Player Marker",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(13,13),Vector2.zero,new Color(.15f,.9f,1f));
+            destinationDot=Panel(map.rectTransform,"Destination Marker",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(11,11),Vector2.zero,new Color(1f,.68f,.18f));
+            destinationDot.gameObject.SetActive(false);
+            Label(map.rectTransform,"CITY MAP",13,Color.white,TextAnchor.UpperCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(0,22));
             messageLabel=Label(root,"",19,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.84f),new Vector2(.5f,.84f));
             messageLabel.rectTransform.sizeDelta=new Vector2(900,65);
 
