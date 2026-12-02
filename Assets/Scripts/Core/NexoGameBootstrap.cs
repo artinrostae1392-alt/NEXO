@@ -105,6 +105,38 @@ namespace Nexo.Core
             BuildPark(new Vector3(-28,0,30));
             BuildPark(new Vector3(28,0,-30));
             for(int z=-72;z<=72;z+=24){BuildLamp(new Vector3(-9,0,z));BuildLamp(new Vector3(9,0,z));}
+            BuildPedestrians();
+        }
+
+        private void BuildPedestrians()
+        {
+            Vector3[][] routes =
+            {
+                new[] { new Vector3(-9,0,-32), new Vector3(-9,0,-12), new Vector3(-9,0,-32) },
+                new[] { new Vector3(9,0,18), new Vector3(9,0,42), new Vector3(9,0,18) },
+                new[] { new Vector3(-24,0,18), new Vector3(-30,0,18), new Vector3(-24,0,18) },
+                new[] { new Vector3(22,0,-18), new Vector3(34,0,-18), new Vector3(22,0,-18) },
+                new[] { new Vector3(-28,0,30), new Vector3(-22,0,34), new Vector3(-28,0,30) },
+                new[] { new Vector3(28,0,-30), new Vector3(22,0,-34), new Vector3(28,0,-30) }
+            };
+            Color[] clothes = { new Color(.75f,.25f,.2f), new Color(.2f,.42f,.75f), new Color(.8f,.62f,.22f), new Color(.3f,.62f,.42f), new Color(.55f,.38f,.7f), new Color(.78f,.78f,.78f) };
+            for(int i=0;i<routes.Length;i++)
+            {
+                GameObject npc=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                npc.name="City Pedestrian "+(i+1);
+                npc.transform.position=routes[i][0]+Vector3.up*.05f;
+                npc.transform.localScale=new Vector3(.62f,.95f,.62f);
+                npc.GetComponent<Renderer>().material=Mat(clothes[i]);
+                Destroy(npc.GetComponent<Collider>());
+                GameObject head=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                head.transform.SetParent(npc.transform,false);
+                head.transform.localPosition=new Vector3(0,1.05f,0);
+                head.transform.localScale=new Vector3(.48f,.48f,.48f);
+                head.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.72f,.55f,.42f));
+                Destroy(head.GetComponent<Collider>());
+                Nexo.World.NexoPedestrian walker=npc.AddComponent<Nexo.World.NexoPedestrian>();
+                walker.SetRoute(routes[i],.8f+(i%3)*.18f);
+            }
         }
 
         private void BuildBuilding(Vector3 p,float h,Color color,int id)
