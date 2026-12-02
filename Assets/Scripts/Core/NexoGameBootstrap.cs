@@ -45,7 +45,8 @@ namespace Nexo.Core
             RenderSettings.fogColor = new Color(.67f,.75f,.82f);
             RenderSettings.fogStartDistance = 75f;
             RenderSettings.fogEndDistance = 180f;
-            money = PlayerPrefs.GetInt(SaveMoney, 500);
+            if(PlayerPrefs.GetInt("nexo_economy_v2",0)==0){money=500;PlayerPrefs.SetInt("nexo_economy_v2",1);PlayerPrefs.SetInt(SaveMoney,money);PlayerPrefs.Save();}
+            else money = PlayerPrefs.GetInt(SaveMoney, 500);
             hunger=PlayerPrefs.GetFloat(SaveHunger,100f); thirst=PlayerPrefs.GetFloat(SaveThirst,100f);
             rest=PlayerPrefs.GetFloat(SaveRest,100f); health=PlayerPrefs.GetFloat(SaveHealth,100f);
             BuildLighting();
