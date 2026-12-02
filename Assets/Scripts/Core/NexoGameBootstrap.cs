@@ -292,10 +292,10 @@ namespace Nexo.Core
         private void BuildCar()
         {
             vehicles = new NexoVehicleController[4];
-            vehicles[0] = CreateVehicle("Saipa Pride 131",new Vector3(10,.65f,-14),new Color(.78f,.78f,.72f),false,42f,.055f);
-            vehicles[1] = CreateVehicle("Peugeot 405",new Vector3(16,.65f,-14),new Color(.12f,.25f,.62f),false,70f,.075f);
-            vehicles[2] = CreateVehicle("Samand LX",new Vector3(22,.65f,-14),new Color(.72f,.16f,.12f),false,66f,.072f);
-            vehicles[3] = CreateVehicle("NEXO Fuel Tanker",new Vector3(29,.85f,-14),new Color(.9f,.62f,.12f),true,220f,.16f);
+            vehicles[0] = CreateVehicle("Saipa Pride 131",new Vector3(10,.65f,-14),new Color(.78f,.78f,.72f),false,42f,.12f);
+            vehicles[1] = CreateVehicle("Peugeot 405",new Vector3(16,.65f,-14),new Color(.12f,.25f,.62f),false,70f,.15f);
+            vehicles[2] = CreateVehicle("Samand LX",new Vector3(22,.65f,-14),new Color(.72f,.16f,.12f),false,66f,.145f);
+            vehicles[3] = CreateVehicle("NEXO Fuel Tanker",new Vector3(29,.85f,-14),new Color(.9f,.62f,.12f),true,220f,.26f);
             car=vehicles[0];
         }
 
@@ -330,7 +330,10 @@ namespace Nexo.Core
                 tank.transform.localScale=new Vector3(1.7f,3.8f,1.7f);
                 tank.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.78f,.8f,.82f));
                 Destroy(tank.GetComponent<Collider>());
-                Cube("Tanker Cab",body.transform.position+new Vector3(0,.85f,-2.05f),new Vector3(2.35f,1.45f,1.45f),Mat(paint),false);
+                GameObject cab=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cab.name="Tanker Cab"; cab.transform.SetParent(body.transform,false);
+                cab.transform.localPosition=new Vector3(0,.82f,-2.05f); cab.transform.localScale=new Vector3(2.35f,1.45f,1.45f);
+                cab.GetComponent<Renderer>().sharedMaterial=Mat(paint); Destroy(cab.GetComponent<Collider>());
             }
             else
             {
@@ -343,7 +346,13 @@ namespace Nexo.Core
                 hood.transform.SetParent(body.transform,false); hood.transform.localPosition=new Vector3(0,.2f,1.35f);
                 hood.transform.localScale=new Vector3(1.92f,.35f,1.2f);
                 hood.GetComponent<Renderer>().sharedMaterial=Mat(paint); Destroy(hood.GetComponent<Collider>());
-                for(int x=-1;x<=1;x+=2) Cube("Headlight",body.transform.position+new Vector3(x*.68f,.12f,2.12f),new Vector3(.35f,.2f,.08f),Mat(new Color(1f,.88f,.55f),true),false);
+                for(int x=-1;x<=1;x+=2)
+                {
+                    GameObject light=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    light.name="Headlight"; light.transform.SetParent(body.transform,false);
+                    light.transform.localPosition=new Vector3(x*.68f,.12f,2.12f); light.transform.localScale=new Vector3(.35f,.2f,.08f);
+                    light.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.88f,.55f),true); Destroy(light.GetComponent<Collider>());
+                }
             }
             return controller;
         }
