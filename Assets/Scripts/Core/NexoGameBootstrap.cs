@@ -265,7 +265,6 @@ namespace Nexo.Core
             mapDot=Panel(map.rectTransform,"Player Marker",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(13,13),Vector2.zero,new Color(.15f,.9f,1f));
             destinationDot=Panel(map.rectTransform,"Destination Marker",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(11,11),Vector2.zero,new Color(1f,.68f,.18f));
             destinationDot.gameObject.SetActive(false);
-            Label(map.rectTransform,"CITY MAP",13,Color.white,TextAnchor.UpperCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(0,22));
             messageLabel=Label(root,"",19,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.84f),new Vector2(.5f,.84f));
             messageLabel.rectTransform.sizeDelta=new Vector2(900,65);
 
