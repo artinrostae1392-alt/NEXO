@@ -25,13 +25,21 @@ namespace Nexo.Core
         private const string SaveRest = "nexo_rest";
         private const string SaveHealth = "nexo_health";
         private const string SaveHotel = "nexo_hotel_room";
+        private const string SaveBread = "nexo_bread";
+        private const string SaveSandwich = "nexo_sandwich";
+        private const string SaveSoup = "nexo_soup";
+        private const string SaveBaker = "nexo_baker";
+        private const string SaveChef = "nexo_chef";
         private const string SaveX = "nexo_player_x";
         private const string SaveZ = "nexo_player_z";
         private bool driving, jobActive, hotelRoomRented, dead, gameStarted;
         private float hunger=100f, thirst=100f, rest=100f, health=100f;
         private Vector3 destination;
         private Transform beacon;
-        private GameObject menuOverlay, customizePanel;
+        private GameObject menuOverlay, customizePanel, economyPanel;
+        private Text economyStatus;
+        private int breadCount, sandwichCount, soupCount;
+        private bool bakerJob, chefJob;
         private float messageEnd;
 
         private void Start()
@@ -51,6 +59,8 @@ namespace Nexo.Core
             hunger=PlayerPrefs.GetFloat(SaveHunger,100f); thirst=PlayerPrefs.GetFloat(SaveThirst,100f);
             rest=PlayerPrefs.GetFloat(SaveRest,100f); health=PlayerPrefs.GetFloat(SaveHealth,100f);
             hotelRoomRented=PlayerPrefs.GetInt(SaveHotel,0)==1;
+            breadCount=PlayerPrefs.GetInt(SaveBread,0); sandwichCount=PlayerPrefs.GetInt(SaveSandwich,0); soupCount=PlayerPrefs.GetInt(SaveSoup,0);
+            bakerJob=PlayerPrefs.GetInt(SaveBaker,0)==1; chefJob=PlayerPrefs.GetInt(SaveChef,0)==1;
             BuildLighting();
             BuildCity();
             BuildHotel();
@@ -313,8 +323,9 @@ namespace Nexo.Core
             NexoTouchLookArea lookArea=look.gameObject.AddComponent<NexoTouchLookArea>();
             lookArea.LookDelta += d => rig.AddLookDelta(d);
 
-            ButtonUi(root,"BUY FOOD $25",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(130,55),BuyFood,out _);
+            ButtonUi(root,"BUY MEAL $80",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(130,55),BuyFood,out _);
             ButtonUi(root,"BUY WATER $15",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(335,55),BuyWater,out _);
+            ButtonUi(root,"JOBS & FOOD MARKET",new Vector2(0,0),new Vector2(0,0),new Vector2(300,58),new Vector2(520,55),OpenEconomy,out _);
             ButtonUi(root,"RENT HOTEL $120",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(260,58),new Vector2(0,55),RentHotel,out _);
             ButtonUi(root,"REST IN ROOM",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(220,58),new Vector2(0,120),RestInHotel,out _);
             ButtonUi(root,"DELIVERY JOB",new Vector2(0,1),new Vector2(0,1),new Vector2(300,70),new Vector2(170,-160),StartJob,out jobLabel);
@@ -394,7 +405,7 @@ namespace Nexo.Core
             RefreshNeeds();
             if(health<=0 && !dead){dead=true;motor.enabled=false;Message("You have died. Restart the game to continue.");}
         }
-        private void BuyFood(){if(money<25){Message("Not enough money.");return;}money-=25;hunger=Mathf.Min(100,hunger+35);RefreshMoney();RefreshNeeds();Message("Food purchased.");}
+        private void BuyFood(){if(money<80){Message("A system meal costs $80.");return;}money-=80;hunger=Mathf.Min(100,hunger+65);RefreshMoney();RefreshNeeds();Message("System meal purchased.");}
         private void BuyWater(){if(money<15){Message("Not enough money.");return;}money-=15;thirst=Mathf.Min(100,thirst+40);RefreshMoney();RefreshNeeds();Message("Water purchased.");}
         private void RentHotel()
         {
@@ -413,6 +424,42 @@ namespace Nexo.Core
         {
             if(hungerFill!=null){hungerFill.fillAmount=hunger/100f;thirstFill.fillAmount=thirst/100f;restFill.fillAmount=rest/100f;healthFill.fillAmount=health/100f;}
         }
+
+        private void OpenEconomy()
+        {
+            if(economyPanel!=null){economyPanel.SetActive(true);RefreshEconomy();return;}
+            Image panel=Panel(GetComponentInChildren<Canvas>().GetComponent<RectTransform>(),"Jobs And Food Market",Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,new Color(.015f,.035f,.055f,.97f));
+            economyPanel=panel.gameObject;
+            Label(panel.rectTransform,"NEXO WORK & FOOD MARKET",34,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.88f),new Vector2(.5f,.88f),new Vector2(900,65));
+            economyStatus=Label(panel.rectTransform,"",17,new Color(.75f,.88f,.92f),TextAnchor.MiddleCenter,new Vector2(.5f,.73f),new Vector2(.5f,.73f),new Vector2(1050,90));
+            ButtonUi(panel.rectTransform,"BUY BAKER JOB $180",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(-390,105),BuyBakerJob,out _);
+            ButtonUi(panel.rectTransform,"BUY CHEF JOB $300",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(0,105),BuyChefJob,out _);
+            ButtonUi(panel.rectTransform,"BAKE BREAD  (COST $12)",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(390,105),BakeBread,out _);
+            ButtonUi(panel.rectTransform,"COOK SANDWICH  ($28)",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(-390,25),CookSandwich,out _);
+            ButtonUi(panel.rectTransform,"COOK SOUP  ($35)",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(0,25),CookSoup,out _);
+            ButtonUi(panel.rectTransform,"SELL BREAD TO SYSTEM  $18",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(390,25),SellBread,out _);
+            ButtonUi(panel.rectTransform,"SELL SANDWICH  $42",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(-195,-55),SellSandwich,out _);
+            ButtonUi(panel.rectTransform,"SELL SOUP  $55",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(360,60),new Vector2(195,-55),SellSoup,out _);
+            ButtonUi(panel.rectTransform,"CLOSE",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(260,58),new Vector2(0,-180),CloseEconomy,out _);
+            RefreshEconomy();
+        }
+        private void RefreshEconomy()
+        {
+            if(economyStatus==null)return;
+            economyStatus.text="Cash: $"+money.ToString("N0")+"     Jobs: "+(bakerJob?"Baker ":"")+(chefJob?"Chef":"")+
+                "\\nInventory — Bread: "+breadCount+" | Sandwich: "+sandwichCount+" | Soup: "+soupCount+
+                "\\nSystem shop retail: Bread $45 / Sandwich $95 / Soup $110. Your wholesale sale prices: $18 / $42 / $55.";
+        }
+        private void CloseEconomy(){if(economyPanel!=null)economyPanel.SetActive(false);}
+        private void BuyBakerJob(){if(bakerJob){Message("You already own the Baker job.");return;}if(money<180){Message("Baker job costs $180.");return;}money-=180;bakerJob=true;SaveProgress();RefreshMoney();RefreshEconomy();Message("Baker job unlocked.");}
+        private void BuyChefJob(){if(chefJob){Message("You already own the Chef job.");return;}if(money<300){Message("Chef job costs $300.");return;}money-=300;chefJob=true;SaveProgress();RefreshMoney();RefreshEconomy();Message("Chef job unlocked.");}
+        private void BakeBread(){if(!bakerJob){Message("Buy the Baker job first.");return;}if(money<12){Message("Need $12 for ingredients.");return;}money-=12;breadCount++;SaveProgress();RefreshMoney();RefreshEconomy();Message("You baked fresh bread.");}
+        private void CookSandwich(){if(!chefJob){Message("Buy the Chef job first.");return;}if(money<28){Message("Need $28 for ingredients.");return;}money-=28;sandwichCount++;SaveProgress();RefreshMoney();RefreshEconomy();Message("Sandwich prepared.");}
+        private void CookSoup(){if(!chefJob){Message("Buy the Chef job first.");return;}if(money<35){Message("Need $35 for ingredients.");return;}money-=35;soupCount++;SaveProgress();RefreshMoney();RefreshEconomy();Message("Soup prepared.");}
+        private void SellBread(){if(breadCount<1){Message("You have no bread to sell.");return;}breadCount--;money+=18;SaveProgress();RefreshMoney();RefreshEconomy();Message("Bread sold to the system for $18.");}
+        private void SellSandwich(){if(sandwichCount<1){Message("You have no sandwich to sell.");return;}sandwichCount--;money+=42;SaveProgress();RefreshMoney();RefreshEconomy();Message("Sandwich sold to the system for $42.");}
+        private void SellSoup(){if(soupCount<1){Message("You have no soup to sell.");return;}soupCount--;money+=55;SaveProgress();RefreshMoney();RefreshEconomy();Message("Soup sold to the system for $55.");}
+
         private void StartJob()
         {
             if(jobActive){Message("Complete your current delivery first.");return;}
@@ -463,6 +510,8 @@ namespace Nexo.Core
             PlayerPrefs.SetFloat(SaveHunger,hunger);PlayerPrefs.SetFloat(SaveThirst,thirst);
             PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);
             PlayerPrefs.SetInt(SaveHotel,hotelRoomRented?1:0);
+            PlayerPrefs.SetInt(SaveBread,breadCount);PlayerPrefs.SetInt(SaveSandwich,sandwichCount);PlayerPrefs.SetInt(SaveSoup,soupCount);
+            PlayerPrefs.SetInt(SaveBaker,bakerJob?1:0);PlayerPrefs.SetInt(SaveChef,chefJob?1:0);
             Vector3 position = driving ? car.transform.position : player.position;
             PlayerPrefs.SetFloat(SaveX, position.x);
             PlayerPrefs.SetFloat(SaveZ, position.z);
