@@ -378,7 +378,12 @@ namespace Nexo.Core
 
         private void ButtonUi(RectTransform parent,string title,Vector2 amin,Vector2 amax,Vector2 size,Vector2 pos,UnityEngine.Events.UnityAction action,out Text label)
         {
-            Image image=Panel(parent,title,amin,amax,size,pos,new Color(.07f,.38f,.5f,.95f));
+            ButtonUi(parent,title,amin,amax,size,pos,new Color(.07f,.38f,.5f,.95f),action,out label);
+        }
+
+        private void ButtonUi(RectTransform parent,string title,Vector2 amin,Vector2 amax,Vector2 size,Vector2 pos,Color color,UnityEngine.Events.UnityAction action,out Text label)
+        {
+            Image image=Panel(parent,title,amin,amax,size,pos,color);
             Button button=image.gameObject.AddComponent<Button>(); button.targetGraphic=image; button.onClick.AddListener(action);
             label=Label(image.rectTransform,title,19,Color.white,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
         }
