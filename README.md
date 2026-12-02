@@ -6,7 +6,7 @@ NEXO is an original Android open-world city roleplay prototype built with Unity.
 
 - Procedurally generated city block with roads, sidewalks, multi-storey buildings, windows, street lights, parks and trees.
 - Main menu, simple character color customization, third-person player movement and independent touch camera.
-- On-screen movement joystick and camera drag area.
+- On-screen movement joystick, independent camera drag area and a live district minimap.
 - One drivable compact car with enter/exit interaction.
 - A small set of lightweight walking pedestrians to make the district feel less empty.
 - Delivery job with a blue destination beacon and distance-based reward.
