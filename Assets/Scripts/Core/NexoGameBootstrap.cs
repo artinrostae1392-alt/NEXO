@@ -245,7 +245,7 @@ namespace Nexo.Core
             scaler.referenceResolution=new Vector2(1920,1080); scaler.matchWidthOrHeight=.5f;
             RectTransform root=go.GetComponent<RectTransform>();
             Image moneyBox=Panel(root,"Wallet",new Vector2(0,1),new Vector2(0,1),new Vector2(300,82),new Vector2(170,-65),new Color(.03f,.08f,.12f,.88f));
-            moneyLabel=Label(moneyBox.rectTransform,"$15,000",30,new Color(.4f,.95f,.7f),TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
+            moneyLabel=Label(moneyBox.rectTransform,"$"+money.ToString("N0"),30,new Color(.4f,.95f,.7f),TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
             Image map=Panel(root,"District Map",new Vector2(1,1),new Vector2(1,1),new Vector2(260,145),new Vector2(-155,-110),new Color(.03f,.08f,.12f,.88f));
             Label(map.rectTransform,"NEXO CITY",22,Color.white,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
             messageLabel=Label(root,"",19,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.84f),new Vector2(.5f,.84f));
