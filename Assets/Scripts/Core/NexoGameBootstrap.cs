@@ -1,22 +1,309 @@
 using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using Nexo.Player;
+using Nexo.CameraSystem;
+using Nexo.UI;
+using Nexo.Vehicles;
 
 namespace Nexo.Core
 {
-    /// <summary>
-    /// Lightweight entry point for NEXO scenes. Attach to one scene object.
-    /// Keep scene-specific systems in their own components.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class NexoGameBootstrap : MonoBehaviour
     {
-        [SerializeField] private bool targetThirtyFramesPerSecond = true;
+        private ThirdPersonMotor motor;
+        private ThirdPersonCameraRig rig;
+        private NexoVehicleController car;
+        private Transform player;
+        private Renderer playerRenderer;
+        private Text moneyLabel, messageLabel, carLabel, jobLabel;
+        private int money = 15000, reward;
+        private bool driving, jobActive;
+        private Vector3 destination;
+        private Transform beacon;
+        private float messageEnd;
 
-        private void Awake()
+        private void Start()
         {
-            Application.targetFrameRate = targetThirtyFramesPerSecond ? 30 : -1;
+            Application.targetFrameRate = 30;
             Application.runInBackground = false;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             QualitySettings.vSyncCount = 0;
+            QualitySettings.shadowDistance = 60f;
+            RenderSettings.ambientLight = new Color(.58f,.63f,.7f);
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = new Color(.67f,.75f,.82f);
+            RenderSettings.fogStartDistance = 75f;
+            RenderSettings.fogEndDistance = 180f;
+            BuildLighting();
+            BuildCity();
+            BuildPlayer();
+            BuildCar();
+            BuildHud();
+            Message("Welcome to NEXO City. Explore the district and take a delivery job.");
+        }
+
+        private void Update()
+        {
+            if (jobActive)
+            {
+                Vector3 p = driving ? car.transform.position : player.position;
+                if (Vector3.Distance(p, destination) < 4.5f)
+                {
+                    jobActive = false;
+                    if (beacon != null) Destroy(beacon.gameObject);
+                    money += reward;
+                    moneyLabel.text = "$" + money.ToString("N0");
+                    jobLabel.text = "NEW DELIVERY";
+                    Message("Delivery complete  +$" + reward.ToString("N0"));
+                }
+            }
+            if (messageLabel != null && Time.time > messageEnd) messageLabel.text = "";
+        }
+
+        private void BuildLighting()
+        {
+            GameObject sun = new GameObject("NEXO Sun");
+            Light l = sun.AddComponent<Light>();
+            l.type = LightType.Directional; l.intensity = 1.15f;
+            l.color = new Color(1f,.91f,.79f); l.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(48f,-32f,0f);
+        }
+
+        private void BuildCity()
+        {
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "City Terrain"; ground.transform.localScale = new Vector3(18,1,18);
+            ground.GetComponent<Renderer>().sharedMaterial = Mat(new Color(.25f,.4f,.28f));
+            Material road = Mat(new Color(.12f,.14f,.17f));
+            Material pavement = Mat(new Color(.54f,.57f,.59f));
+            Cube("Main Avenue",new Vector3(0,.025f,0),new Vector3(12,.05f,180),road);
+            Cube("Cross Avenue",new Vector3(0,.03f,0),new Vector3(180,.06f,12),road);
+            Cube("West Footpath",new Vector3(-7,.08f,0),new Vector3(2,.16f,180),pavement);
+            Cube("East Footpath",new Vector3(7,.08f,0),new Vector3(2,.16f,180),pavement);
+            Cube("North Footpath",new Vector3(0,.08f,7),new Vector3(180,.16f,2),pavement);
+            Cube("South Footpath",new Vector3(0,.08f,-7),new Vector3(180,.16f,2),pavement);
+            Material stripe = Mat(new Color(.9f,.83f,.62f));
+            for(int i=-78;i<=78;i+=13)
+            {
+                Cube("Road Marking",new Vector3(0,.065f,i),new Vector3(.16f,.02f,5),stripe,false);
+                Cube("Road Marking",new Vector3(i,.065f,0),new Vector3(5,.02f,.16f),stripe,false);
+            }
+            Color[] palette = {new Color(.72f,.72f,.68f),new Color(.62f,.71f,.76f),new Color(.76f,.66f,.55f),new Color(.55f,.63f,.66f),new Color(.79f,.77f,.7f)};
+            float[] slots = {-62,-39,39,62}; int n=0;
+            foreach(float x in slots) foreach(float z in slots)
+            {
+                float h=12+(n*7%5)*3;
+                BuildBuilding(new Vector3(x,0,z),h,palette[n%palette.Length],n++);
+            }
+            BuildPark(new Vector3(-28,0,30));
+            BuildPark(new Vector3(28,0,-30));
+            for(int z=-72;z<=72;z+=24){BuildLamp(new Vector3(-9,0,z));BuildLamp(new Vector3(9,0,z));}
+        }
+
+        private void BuildBuilding(Vector3 p,float h,Color color,int id)
+        {
+            float w=15+(id%3)*1.5f,d=14+(id%2)*2;
+            Cube("Building "+id,p+Vector3.up*h*.5f,new Vector3(w,h,d),Mat(color));
+            Material glass=Mat(new Color(.16f,.32f,.42f));
+            Material trim=Mat(new Color(.86f,.83f,.75f));
+            Cube("Roof Edge",p+Vector3.up*(h+.2f),new Vector3(w+.4f,.4f,d+.4f),trim,false);
+            int floors=Mathf.FloorToInt(h/3.1f);
+            for(int f=0;f<floors;f++) for(int c=-1;c<=1;c++)
+            {
+                float y=1.8f+f*3.05f,x=c*4.1f;
+                Cube("Facade Window",p+new Vector3(x,y,-d*.5f-.04f),new Vector3(2.5f,1.65f,.08f),glass,false);
+                Cube("Facade Window",p+new Vector3(x,y,d*.5f+.04f),new Vector3(2.5f,1.65f,.08f),glass,false);
+                Cube("Side Window",p+new Vector3(-w*.5f-.04f,y,x*.7f),new Vector3(.08f,1.65f,2.2f),glass,false);
+                Cube("Side Window",p+new Vector3(w*.5f+.04f,y,x*.7f),new Vector3(.08f,1.65f,2.2f),glass,false);
+            }
+            Cube("Storefront Sign",p+new Vector3(0,3,-d*.5f-.1f),new Vector3(6,.65f,.15f),Mat(new Color(.08f,.42f,.5f)),false);
+        }
+
+        private void BuildPark(Vector3 p)
+        {
+            Cube("Park Lawn",p+Vector3.up*.05f,new Vector3(23,.1f,22),Mat(new Color(.3f,.48f,.3f)),false);
+            Cube("Park Walkway",p+Vector3.up*.12f,new Vector3(2.2f,.12f,20),Mat(new Color(.68f,.65f,.57f)),false);
+            for(int i=0;i<8;i++)
+            {
+                Vector3 t=p+new Vector3((i%4-1.5f)*5,0,(i/4==0?-7:7));
+                GameObject trunk=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                trunk.transform.position=t+Vector3.up*1.5f; trunk.transform.localScale=new Vector3(.4f,1.5f,.4f);
+                trunk.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.28f,.19f,.12f));
+                GameObject crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                crown.transform.position=t+Vector3.up*3.8f; crown.transform.localScale=new Vector3(3.2f,3.5f,3.2f);
+                crown.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.16f,.36f,.2f));
+                Destroy(crown.GetComponent<Collider>());
+            }
+        }
+
+        private void BuildLamp(Vector3 p)
+        {
+            GameObject pole=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.transform.position=p+Vector3.up*3; pole.transform.localScale=new Vector3(.13f,3,.13f);
+            pole.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.18f,.21f,.24f));
+            GameObject head=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.transform.position=p+Vector3.up*6; head.transform.localScale=new Vector3(.6f,.25f,.6f);
+            head.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.82f,.48f),true);
+            Destroy(head.GetComponent<Collider>());
+        }
+
+        private void BuildPlayer()
+        {
+            GameObject actor=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            actor.name="Player"; actor.transform.position=new Vector3(4,0,-14);
+            playerRenderer=actor.GetComponent<Renderer>();
+            playerRenderer.material=Mat(new Color(.12f,.48f,.85f));
+            Destroy(actor.GetComponent<CapsuleCollider>());
+            CharacterController cc=actor.AddComponent<CharacterController>();
+            cc.height=1.9f; cc.radius=.36f; cc.center=new Vector3(0,.95f,0);
+            motor=actor.AddComponent<ThirdPersonMotor>(); player=actor.transform;
+            Camera cam=Camera.main;
+            if(cam==null)
+            {
+                GameObject cameraObject=new GameObject("Main Camera"); cameraObject.tag="MainCamera";
+                cam=cameraObject.AddComponent<Camera>(); cameraObject.AddComponent<AudioListener>();
+            }
+            cam.fieldOfView=62; cam.nearClipPlane=.08f;
+            rig=cam.GetComponent<ThirdPersonCameraRig>();
+            if(rig==null) rig=cam.gameObject.AddComponent<ThirdPersonCameraRig>();
+            rig.SetTarget(player); motor.SetCameraTransform(cam.transform);
+        }
+
+        private void BuildCar()
+        {
+            GameObject body=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.name="NEXO Compact"; body.transform.position=new Vector3(10,.75f,-14);
+            body.transform.localScale=new Vector3(2.1f,.85f,4.1f);
+            body.GetComponent<Renderer>().material=Mat(new Color(.07f,.42f,.58f));
+            body.AddComponent<Rigidbody>(); car=body.AddComponent<NexoVehicleController>();
+            Material tire=Mat(new Color(.05f,.06f,.07f));
+            for(int side=-1;side<=1;side+=2) for(int axle=-1;axle<=1;axle+=2)
+            {
+                GameObject wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                wheel.transform.SetParent(body.transform,false);
+                wheel.transform.localPosition=new Vector3(side*1.03f,-.3f,axle*1.35f);
+                wheel.transform.localRotation=Quaternion.Euler(0,0,90);
+                wheel.transform.localScale=new Vector3(.68f,.22f,.68f);
+                wheel.GetComponent<Renderer>().sharedMaterial=tire;
+                Destroy(wheel.GetComponent<Collider>());
+            }
+            GameObject glass=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            glass.transform.SetParent(body.transform,false); glass.transform.localPosition=new Vector3(0,.68f,-.25f);
+            glass.transform.localScale=new Vector3(1.7f,.65f,1.55f);
+            glass.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.12f,.24f,.3f));
+            Destroy(glass.GetComponent<Collider>());
+        }
+
+        private void BuildHud()
+        {
+            if(EventSystem.current==null) new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+            GameObject go=new GameObject("NEXO HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            Canvas canvas=go.GetComponent<Canvas>(); canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler=go.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1920,1080); scaler.matchWidthOrHeight=.5f;
+            RectTransform root=go.GetComponent<RectTransform>();
+            Image moneyBox=Panel(root,"Wallet",new Vector2(0,1),new Vector2(0,1),new Vector2(300,82),new Vector2(170,-65),new Color(.03f,.08f,.12f,.88f));
+            moneyLabel=Label(moneyBox.rectTransform,"$15,000",30,new Color(.4f,.95f,.7f),TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
+            Image map=Panel(root,"District Map",new Vector2(1,1),new Vector2(1,1),new Vector2(260,145),new Vector2(-155,-110),new Color(.03f,.08f,.12f,.88f));
+            Label(map.rectTransform,"NEXO CITY",22,Color.white,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
+            messageLabel=Label(root,"",19,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.84f),new Vector2(.5f,.84f));
+            messageLabel.rectTransform.sizeDelta=new Vector2(900,65);
+
+            Image stick=Panel(root,"Move Joystick",Vector2.zero,Vector2.zero,new Vector2(205,205),new Vector2(160,150),new Color(.05f,.12f,.18f,.58f));
+            Image knob=Panel(stick.rectTransform,"Handle",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(82,82),Vector2.zero,new Color(.2f,.72f,.84f,.92f));
+            knob.raycastTarget=false;
+            NexoVirtualJoystick joystick=stick.gameObject.AddComponent<NexoVirtualJoystick>();
+            joystick.Configure(stick.rectTransform,knob.rectTransform);
+            joystick.Changed += v => { if(driving) car.SetDriveInput(v); else motor.SetMoveInput(v); };
+
+            Image look=Panel(root,"Camera Look Zone",new Vector2(.46f,.03f),new Vector2(1,.78f),Vector2.zero,Vector2.zero,new Color(1,1,1,.012f));
+            NexoTouchLookArea lookArea=look.gameObject.AddComponent<NexoTouchLookArea>();
+            lookArea.LookDelta += d => rig.AddLookDelta(d);
+            ButtonUi(root,"DELIVERY JOB",new Vector2(0,1),new Vector2(0,1),new Vector2(300,70),new Vector2(170,-160),StartJob,out jobLabel);
+            ButtonUi(root,"ENTER VEHICLE",new Vector2(1,0),new Vector2(1,0),new Vector2(260,78),new Vector2(-170,145),ToggleCar,out carLabel);
+            Label(root,"DRAG RIGHT SIDE TO LOOK",13,new Color(.8f,.88f,.92f),TextAnchor.MiddleCenter,new Vector2(.74f,.04f),new Vector2(.74f,.04f));
+        }
+
+        private void StartJob()
+        {
+            if(jobActive){Message("Complete your current delivery first.");return;}
+            Vector3 from=driving?car.transform.position:player.position;
+            destination=new Vector3(-48,0,48);
+            reward=Mathf.Clamp(140+Mathf.RoundToInt(Vector3.Distance(from,destination)*2.1f),140,850);
+            jobActive=true; beacon=CreateBeacon(destination); jobLabel.text="DELIVERY ACTIVE";
+            Message("Job accepted. Reward $"+reward.ToString("N0")+" — reach the blue beacon.");
+        }
+
+        private Transform CreateBeacon(Vector3 p)
+        {
+            GameObject root=new GameObject("Delivery Beacon"); root.transform.position=p;
+            GameObject ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.transform.SetParent(root.transform,false); ring.transform.localPosition=new Vector3(0,.12f,0);
+            ring.transform.localScale=new Vector3(4.5f,.12f,4.5f);
+            ring.GetComponent<Renderer>().material=Mat(new Color(.08f,.72f,1f),true); Destroy(ring.GetComponent<Collider>());
+            GameObject pole=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.transform.SetParent(root.transform,false); pole.transform.localPosition=new Vector3(0,5,0);
+            pole.transform.localScale=new Vector3(.2f,5,.2f);
+            pole.GetComponent<Renderer>().material=Mat(new Color(.08f,.72f,1f),true); Destroy(pole.GetComponent<Collider>());
+            return root.transform;
+        }
+
+        private void ToggleCar()
+        {
+            if(!driving)
+            {
+                if(Vector3.Distance(player.position,car.transform.position)>4.5f){Message("Walk closer to the car first.");return;}
+                driving=true; motor.SetMoveInput(Vector2.zero); motor.enabled=false; playerRenderer.enabled=false;
+                car.SetOccupied(true); rig.SetTarget(car.transform); carLabel.text="EXIT VEHICLE";
+                Message("You are driving. Use the joystick.");
+            }
+            else
+            {
+                driving=false; car.SetDriveInput(Vector2.zero); car.SetOccupied(false);
+                player.position=car.transform.position+car.transform.right*2.2f+Vector3.up*.1f;
+                playerRenderer.enabled=true; motor.enabled=true; rig.SetTarget(player);
+                carLabel.text="ENTER VEHICLE"; Message("You left the car.");
+            }
+        }
+
+        private void Message(string value){messageLabel.text=value;messageEnd=Time.time+4.5f;}
+
+        private void ButtonUi(RectTransform parent,string title,Vector2 amin,Vector2 amax,Vector2 size,Vector2 pos,UnityEngine.Events.UnityAction action,out Text label)
+        {
+            Image image=Panel(parent,title,amin,amax,size,pos,new Color(.07f,.38f,.5f,.95f));
+            Button button=image.gameObject.AddComponent<Button>(); button.targetGraphic=image; button.onClick.AddListener(action);
+            label=Label(image.rectTransform,title,19,Color.white,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
+        }
+
+        private Image Panel(RectTransform parent,string name,Vector2 amin,Vector2 amax,Vector2 size,Vector2 pos,Color color)
+        {
+            GameObject obj=new GameObject(name,typeof(RectTransform),typeof(Image)); obj.transform.SetParent(parent,false);
+            RectTransform r=obj.GetComponent<RectTransform>(); r.anchorMin=amin;r.anchorMax=amax;r.sizeDelta=size;r.anchoredPosition=pos;
+            Image image=obj.GetComponent<Image>();image.color=color;return image;
+        }
+
+        private Text Label(RectTransform parent,string value,int size,Color color,TextAnchor align,Vector2 amin,Vector2 amax)
+        {
+            GameObject obj=new GameObject("Text",typeof(RectTransform),typeof(Text));obj.transform.SetParent(parent,false);
+            RectTransform r=obj.GetComponent<RectTransform>();r.anchorMin=amin;r.anchorMax=amax;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
+            Text t=obj.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+            t.fontSize=size;t.color=color;t.alignment=align;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Overflow;t.raycastTarget=false;
+            return t;
+        }
+
+        private GameObject Cube(string name,Vector3 p,Vector3 scale,Material material,bool collider=true)
+        {
+            GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=name;o.transform.position=p;o.transform.localScale=scale;
+            o.GetComponent<Renderer>().sharedMaterial=material;if(!collider)Destroy(o.GetComponent<Collider>());return o;
+        }
+
+        private Material Mat(Color color,bool emission=false)
+        {
+            Shader shader=Shader.Find("Universal Render Pipeline/Lit");if(shader==null)shader=Shader.Find("Standard");
+            Material m=new Material(shader);m.color=color;
+            if(emission&&m.HasProperty("_EmissionColor")){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",color*1.2f);}
+            return m;
         }
     }
 }
