@@ -37,6 +37,7 @@ namespace Nexo.Core
         private Vector3 destination;
         private Transform beacon;
         private GameObject menuOverlay, customizePanel, economyPanel;
+        private RectTransform hudRoot;
         private Text economyStatus;
         private int breadCount, sandwichCount, soupCount;
         private bool bakerJob, chefJob;
@@ -292,6 +293,7 @@ namespace Nexo.Core
             CanvasScaler scaler=go.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1920,1080); scaler.matchWidthOrHeight=.5f;
             RectTransform root=go.GetComponent<RectTransform>();
+            hudRoot=root;
             Image moneyBox=Panel(root,"Wallet",new Vector2(0,1),new Vector2(0,1),new Vector2(300,82),new Vector2(170,-65),new Color(.03f,.08f,.12f,.88f));
             moneyLabel=Label(moneyBox.rectTransform,"$"+money.ToString("N0"),30,new Color(.4f,.95f,.7f),TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
 
@@ -428,7 +430,7 @@ namespace Nexo.Core
         private void OpenEconomy()
         {
             if(economyPanel!=null){economyPanel.SetActive(true);RefreshEconomy();return;}
-            Image panel=Panel(GetComponentInChildren<Canvas>().GetComponent<RectTransform>(),"Jobs And Food Market",Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,new Color(.015f,.035f,.055f,.97f));
+            Image panel=Panel(hudRoot,"Jobs And Food Market",Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,new Color(.015f,.035f,.055f,.97f));
             economyPanel=panel.gameObject;
             Label(panel.rectTransform,"NEXO WORK & FOOD MARKET",34,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.88f),new Vector2(.5f,.88f),new Vector2(900,65));
             economyStatus=Label(panel.rectTransform,"",17,new Color(.75f,.88f,.92f),TextAnchor.MiddleCenter,new Vector2(.5f,.73f),new Vector2(.5f,.73f),new Vector2(1050,90));
@@ -450,8 +452,8 @@ namespace Nexo.Core
         {
             if(economyStatus==null)return;
             economyStatus.text="Cash: $"+money.ToString("N0")+"     Jobs: "+(bakerJob?"Baker ":"")+(chefJob?"Chef":"")+
-                "\\nInventory — Bread: "+breadCount+" | Sandwich: "+sandwichCount+" | Soup: "+soupCount+
-                "\\nSystem shop retail: Bread $45 / Sandwich $95 / Soup $110. Your wholesale sale prices: $18 / $42 / $55.";
+                "\nInventory — Bread: "+breadCount+" | Sandwich: "+sandwichCount+" | Soup: "+soupCount+
+                "\nSystem shop retail: Bread $45 / Sandwich $95 / Soup $110. Your wholesale sale prices: $18 / $42 / $55.";
         }
         private void CloseEconomy(){if(economyPanel!=null)economyPanel.SetActive(false);}
         private void BuyBakerJob(){if(bakerJob){Message("You already own the Baker job.");return;}if(money<180){Message("Baker job costs $180.");return;}money-=180;bakerJob=true;SaveProgress();RefreshMoney();RefreshEconomy();Message("Baker job unlocked.");}
