@@ -17,12 +17,17 @@ namespace Nexo.Core
         private Transform player;
         private Renderer playerRenderer;
         private Text moneyLabel, messageLabel, carLabel, jobLabel;
-        private Image mapDot, destinationDot;
-        private int money = 15000, reward;
+        private Image mapDot, destinationDot, hungerFill, thirstFill, restFill, healthFill;
+        private int money = 500, reward;
         private const string SaveMoney = "nexo_money";
+        private const string SaveHunger = "nexo_hunger";
+        private const string SaveThirst = "nexo_thirst";
+        private const string SaveRest = "nexo_rest";
+        private const string SaveHealth = "nexo_health";
         private const string SaveX = "nexo_player_x";
         private const string SaveZ = "nexo_player_z";
-        private bool driving, jobActive;
+        private bool driving, jobActive, hotelRoomRented, dead;
+        private float hunger=100f, thirst=100f, rest=100f, health=100f;
         private Vector3 destination;
         private Transform beacon;
         private GameObject menuOverlay, customizePanel;
@@ -40,9 +45,12 @@ namespace Nexo.Core
             RenderSettings.fogColor = new Color(.67f,.75f,.82f);
             RenderSettings.fogStartDistance = 75f;
             RenderSettings.fogEndDistance = 180f;
-            money = PlayerPrefs.GetInt(SaveMoney, 15000);
+            money = PlayerPrefs.GetInt(SaveMoney, 500);
+            hunger=PlayerPrefs.GetFloat(SaveHunger,100f); thirst=PlayerPrefs.GetFloat(SaveThirst,100f);
+            rest=PlayerPrefs.GetFloat(SaveRest,100f); health=PlayerPrefs.GetFloat(SaveHealth,100f);
             BuildLighting();
             BuildCity();
+            BuildHotel();
             BuildPlayer();
             player.position = new Vector3(PlayerPrefs.GetFloat(SaveX, 4f), 0f, PlayerPrefs.GetFloat(SaveZ, -14f));
             BuildCar();
@@ -52,6 +60,7 @@ namespace Nexo.Core
 
         private void Update()
         {
+            if (!dead) UpdateNeeds();
             if (jobActive)
             {
                 Vector3 p = driving ? car.transform.position : player.position;
@@ -118,6 +127,20 @@ namespace Nexo.Core
             BuildPark(new Vector3(28,0,-30));
             for(int z=-72;z<=72;z+=24){BuildLamp(new Vector3(-9,0,z));BuildLamp(new Vector3(9,0,z));}
             BuildPedestrians();
+        }
+
+
+        private void BuildHotel()
+        {
+            Vector3 p=new Vector3(0,0,78);
+            Material stone=Mat(new Color(.22f,.29f,.37f));
+            Material glass=Mat(new Color(.12f,.48f,.58f));
+            Cube("NEXO Grand Hotel",p+new Vector3(0,10,0),new Vector3(25,20,20),stone);
+            Cube("Hotel Entrance",p+new Vector3(0,2,-10.2f),new Vector3(8,4,.5f),glass,false);
+            Cube("Hotel Canopy",p+new Vector3(0,4,-12),new Vector3(13,.6f,4),Mat(new Color(.72f,.55f,.28f)),false);
+            Cube("Hotel Sign",p+new Vector3(0,15,-10.3f),new Vector3(12,2,.4f),Mat(new Color(.04f,.42f,.5f),true),false);
+            for(int floor=0;floor<4;floor++) for(int side=-1;side<=1;side++)
+                Cube("Hotel Window",p+new Vector3(side*7,6+floor*3.4f,-10.25f),new Vector3(3.2f,2.1f,.12f),glass,false);
         }
 
         private void BuildPedestrians()
@@ -257,6 +280,13 @@ namespace Nexo.Core
             RectTransform root=go.GetComponent<RectTransform>();
             Image moneyBox=Panel(root,"Wallet",new Vector2(0,1),new Vector2(0,1),new Vector2(300,82),new Vector2(170,-65),new Color(.03f,.08f,.12f,.88f));
             moneyLabel=Label(moneyBox.rectTransform,"$"+money.ToString("N0"),30,new Color(.4f,.95f,.7f),TextAnchor.MiddleCenter,Vector2.zero,Vector2.one);
+
+            Image needs=Panel(root,"Needs HUD",new Vector2(0,1),new Vector2(0,1),new Vector2(330,170),new Vector2(175,-275),new Color(.025f,.055f,.085f,.9f));
+            Label(needs.rectTransform,"VITALS",17,new Color(.55f,.88f,.95f),TextAnchor.MiddleLeft,new Vector2(.08f,.82f),new Vector2(.08f,.82f),new Vector2(130,25));
+            hungerFill=NeedBar(needs.rectTransform,"HUNGER",new Vector2(.08f,.62f),new Color(.96f,.66f,.2f));
+            thirstFill=NeedBar(needs.rectTransform,"THIRST",new Vector2(.08f,.40f),new Color(.2f,.72f,1f));
+            restFill=NeedBar(needs.rectTransform,"REST",new Vector2(.08f,.18f),new Color(.65f,.55f,.95f));
+            healthFill=NeedBar(needs.rectTransform,"HP",new Vector2(.55f,.18f),new Color(.25f,.9f,.55f));
             Image map=Panel(root,"District Map",new Vector2(1,1),new Vector2(1,1),new Vector2(260,145),new Vector2(-155,-110),new Color(.03f,.08f,.12f,.92f));
             Panel(map.rectTransform,"Map Avenue",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(20,130),Vector2.zero,new Color(.42f,.48f,.52f));
             Panel(map.rectTransform,"Map Cross Street",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(245,16),Vector2.zero,new Color(.42f,.48f,.52f));
@@ -278,6 +308,11 @@ namespace Nexo.Core
             Image look=Panel(root,"Camera Look Zone",new Vector2(.46f,.03f),new Vector2(1,.78f),Vector2.zero,Vector2.zero,new Color(1,1,1,.012f));
             NexoTouchLookArea lookArea=look.gameObject.AddComponent<NexoTouchLookArea>();
             lookArea.LookDelta += d => rig.AddLookDelta(d);
+
+            ButtonUi(root,"BUY FOOD $25",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(130,55),BuyFood,out _);
+            ButtonUi(root,"BUY WATER $15",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(335,55),BuyWater,out _);
+            ButtonUi(root,"RENT HOTEL $120",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(260,58),new Vector2(0,55),RentHotel,out _);
+            ButtonUi(root,"REST IN ROOM",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(220,58),new Vector2(0,120),RestInHotel,out _);
             ButtonUi(root,"DELIVERY JOB",new Vector2(0,1),new Vector2(0,1),new Vector2(300,70),new Vector2(170,-160),StartJob,out jobLabel);
             ButtonUi(root,"ENTER VEHICLE",new Vector2(1,0),new Vector2(1,0),new Vector2(260,78),new Vector2(-170,145),ToggleCar,out carLabel);
             Label(root,"DRAG RIGHT SIDE TO LOOK",13,new Color(.8f,.88f,.92f),TextAnchor.MiddleCenter,new Vector2(.74f,.04f),new Vector2(.74f,.04f),new Vector2(350,32));
@@ -337,6 +372,43 @@ namespace Nexo.Core
             customizePanel=null;
         }
 
+
+        private Image NeedBar(RectTransform parent,string label,Vector2 anchor,Color color)
+        {
+            Label(parent,label,13,Color.white,TextAnchor.MiddleLeft,anchor,anchor,new Vector2(100,24));
+            Image bg=Panel(parent,label+" Background",new Vector2(anchor.x+.32f,anchor.y),new Vector2(anchor.x+.32f,anchor.y),new Vector2(190,14),Vector2.zero,new Color(.18f,.22f,.27f));
+            Image fill=Panel(bg.rectTransform,label+" Fill",new Vector2(0,0),new Vector2(1,1),Vector2.zero,Vector2.zero,color);
+            fill.type=Image.Type.Filled; fill.fillMethod=Image.FillMethod.Horizontal; fill.fillAmount=1f;
+            return fill;
+        }
+        private void UpdateNeeds()
+        {
+            hunger=Mathf.Max(0,hunger-.10f*Time.deltaTime); thirst=Mathf.Max(0,thirst-.16f*Time.deltaTime);
+            rest=Mathf.Max(0,rest-.12f*Time.deltaTime);
+            if(hunger<=0 || thirst<=0 || rest<=0) health=Mathf.Max(0,health-3.5f*Time.deltaTime);
+            RefreshNeeds();
+            if(health<=0 && !dead){dead=true;motor.enabled=false;Message("You have died. Restart the game to continue.");}
+        }
+        private void BuyFood(){if(money<25){Message("Not enough money.");return;}money-=25;hunger=Mathf.Min(100,hunger+35);RefreshMoney();RefreshNeeds();Message("Food purchased.");}
+        private void BuyWater(){if(money<15){Message("Not enough money.");return;}money-=15;thirst=Mathf.Min(100,thirst+40);RefreshMoney();RefreshNeeds();Message("Water purchased.");}
+        private void RentHotel()
+        {
+            if(Vector3.Distance(player.position,new Vector3(0,0,78))>20f){Message("Go to NEXO Grand Hotel to rent a room.");return;}
+            if(hotelRoomRented){Message("You already rented a room.");return;}
+            if(money<120){Message("You need $120 to rent a room.");return;}
+            money-=120;hotelRoomRented=true;RefreshMoney();Message("Room rented. You can now rest.");
+        }
+        private void RestInHotel()
+        {
+            if(!hotelRoomRented){Message("Rent a hotel room first.");return;}
+            rest=100;health=Mathf.Min(100,health+25);RefreshNeeds();Message("You rested. Energy restored.");
+        }
+        private void RefreshMoney(){if(moneyLabel!=null)moneyLabel.text="$"+money.ToString("N0");SaveProgress();}
+        private void RefreshNeeds()
+        {
+            if(hungerFill!=null){hungerFill.fillAmount=hunger/100f;thirstFill.fillAmount=thirst/100f;restFill.fillAmount=rest/100f;healthFill.fillAmount=health/100f;}
+            PlayerPrefs.SetFloat(SaveHunger,hunger);PlayerPrefs.SetFloat(SaveThirst,thirst);PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);
+        }
         private void StartJob()
         {
             if(jobActive){Message("Complete your current delivery first.");return;}
@@ -384,6 +456,8 @@ namespace Nexo.Core
         private void SaveProgress()
         {
             PlayerPrefs.SetInt(SaveMoney, money);
+            PlayerPrefs.SetFloat(SaveHunger,hunger);PlayerPrefs.SetFloat(SaveThirst,thirst);
+            PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);
             Vector3 position = driving ? car.transform.position : player.position;
             PlayerPrefs.SetFloat(SaveX, position.x);
             PlayerPrefs.SetFloat(SaveZ, position.z);
