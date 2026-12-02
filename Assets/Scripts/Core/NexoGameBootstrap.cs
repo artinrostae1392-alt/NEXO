@@ -395,7 +395,12 @@ namespace Nexo.Core
             Image image=obj.GetComponent<Image>();image.color=color;return image;
         }
 
-        private Text Label(RectTransform parent,string value,int size,Color color,TextAnchor align,Vector2 amin,Vector2 amax,Vector2 dimensions=default(Vector2))
+        private Text Label(RectTransform parent,string value,int size,Color color,TextAnchor align,Vector2 amin,Vector2 amax)
+        {
+            return Label(parent,value,size,color,align,amin,amax,Vector2.zero);
+        }
+
+        private Text Label(RectTransform parent,string value,int size,Color color,TextAnchor align,Vector2 amin,Vector2 amax,Vector2 dimensions)
         {
             GameObject obj=new GameObject("Text",typeof(RectTransform),typeof(Text));obj.transform.SetParent(parent,false);
             RectTransform r=obj.GetComponent<RectTransform>();r.anchorMin=amin;r.anchorMax=amax;r.sizeDelta=dimensions;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
