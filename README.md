@@ -10,11 +10,14 @@ NEXO is an original Android open-world city roleplay prototype built with Unity.
 - One drivable compact car with enter/exit interaction.
 - A small set of lightweight walking pedestrians to make the district feel less empty.
 - Delivery job with a blue destination beacon and distance-based reward.
-- Starting wallet of $15,000.
+- Starting wallet of $500, with one-time migration for existing local saves.
+- Survival needs: hunger, thirst, rest and health; zeroed needs drain health, with offline persistence.
+- Hotel room rental and resting interaction.
+- Food economy prototype: purchasable Baker and Chef jobs, bread/sandwich/soup crafting, inventory persistence, high-priced system food, and lower-price wholesale sales back to the system.
 - Offline save of wallet and player position.
 - Landscape orientation target and 30 FPS cap for the first Android device target.
 
-This is an early gameplay slice, not the finished NEXO game. It does not yet include the full character creator, vehicle showroom, NPC traffic, houses, shops, in-game phone, weather/day-night cycle, or online multiplayer integration.
+This is an early gameplay slice, not the finished NEXO game. It does not yet include the full character creator, vehicle showroom, NPC traffic, houses, general shops, in-game phone, weather/day-night cycle, or online multiplayer integration. Player-to-player food trading is not live yet; the current food economy is offline and only supports sales to the system.
 
 ## Open in Unity
 
