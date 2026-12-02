@@ -24,6 +24,7 @@ namespace Nexo.Core
         private const string SaveThirst = "nexo_thirst";
         private const string SaveRest = "nexo_rest";
         private const string SaveHealth = "nexo_health";
+        private const string SaveHotel = "nexo_hotel_room";
         private const string SaveX = "nexo_player_x";
         private const string SaveZ = "nexo_player_z";
         private bool driving, jobActive, hotelRoomRented, dead;
@@ -49,6 +50,7 @@ namespace Nexo.Core
             else money = PlayerPrefs.GetInt(SaveMoney, 500);
             hunger=PlayerPrefs.GetFloat(SaveHunger,100f); thirst=PlayerPrefs.GetFloat(SaveThirst,100f);
             rest=PlayerPrefs.GetFloat(SaveRest,100f); health=PlayerPrefs.GetFloat(SaveHealth,100f);
+            hotelRoomRented=PlayerPrefs.GetInt(SaveHotel,0)==1;
             BuildLighting();
             BuildCity();
             BuildHotel();
@@ -56,6 +58,7 @@ namespace Nexo.Core
             player.position = new Vector3(PlayerPrefs.GetFloat(SaveX, 4f), 0f, PlayerPrefs.GetFloat(SaveZ, -14f));
             BuildCar();
             BuildHud();
+            RefreshNeeds();
             Message("Welcome to NEXO City. Explore the district and take a delivery job.");
         }
 
@@ -397,7 +400,7 @@ namespace Nexo.Core
             if(Vector3.Distance(player.position,new Vector3(0,0,78))>20f){Message("Go to NEXO Grand Hotel to rent a room.");return;}
             if(hotelRoomRented){Message("You already rented a room.");return;}
             if(money<120){Message("You need $120 to rent a room.");return;}
-            money-=120;hotelRoomRented=true;RefreshMoney();Message("Room rented. You can now rest.");
+            money-=120;hotelRoomRented=true;PlayerPrefs.SetInt(SaveHotel,1);RefreshMoney();Message("Room rented. You can now rest.");
         }
         private void RestInHotel()
         {
@@ -408,7 +411,6 @@ namespace Nexo.Core
         private void RefreshNeeds()
         {
             if(hungerFill!=null){hungerFill.fillAmount=hunger/100f;thirstFill.fillAmount=thirst/100f;restFill.fillAmount=rest/100f;healthFill.fillAmount=health/100f;}
-            PlayerPrefs.SetFloat(SaveHunger,hunger);PlayerPrefs.SetFloat(SaveThirst,thirst);PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);
         }
         private void StartJob()
         {
@@ -458,7 +460,7 @@ namespace Nexo.Core
         {
             PlayerPrefs.SetInt(SaveMoney, money);
             PlayerPrefs.SetFloat(SaveHunger,hunger);PlayerPrefs.SetFloat(SaveThirst,thirst);
-            PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);
+            PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);\n            PlayerPrefs.SetInt(SaveHotel,hotelRoomRented?1:0);
             Vector3 position = driving ? car.transform.position : player.position;
             PlayerPrefs.SetFloat(SaveX, position.x);
             PlayerPrefs.SetFloat(SaveZ, position.z);
