@@ -24,6 +24,7 @@ namespace Nexo.Core
         private bool driving, jobActive;
         private Vector3 destination;
         private Transform beacon;
+        private GameObject menuOverlay, customizePanel;
         private float messageEnd;
 
         private void Start()
@@ -191,7 +192,9 @@ namespace Nexo.Core
             GameObject actor=GameObject.CreatePrimitive(PrimitiveType.Capsule);
             actor.name="Player"; actor.transform.position=new Vector3(4,0,-14);
             playerRenderer=actor.GetComponent<Renderer>();
-            playerRenderer.material=Mat(new Color(.12f,.48f,.85f));
+            Color[] styles = { new Color(.12f,.48f,.85f), new Color(.78f,.28f,.18f), new Color(.18f,.58f,.39f), new Color(.48f,.35f,.72f) };
+            int style = Mathf.Clamp(PlayerPrefs.GetInt("nexo_character_style", 0), 0, styles.Length - 1);
+            playerRenderer.material=Mat(styles[style]);
             Destroy(actor.GetComponent<CapsuleCollider>());
             CharacterController cc=actor.AddComponent<CharacterController>();
             cc.height=1.9f; cc.radius=.36f; cc.center=new Vector3(0,.95f,0);
@@ -260,7 +263,61 @@ namespace Nexo.Core
             lookArea.LookDelta += d => rig.AddLookDelta(d);
             ButtonUi(root,"DELIVERY JOB",new Vector2(0,1),new Vector2(0,1),new Vector2(300,70),new Vector2(170,-160),StartJob,out jobLabel);
             ButtonUi(root,"ENTER VEHICLE",new Vector2(1,0),new Vector2(1,0),new Vector2(260,78),new Vector2(-170,145),ToggleCar,out carLabel);
-            Label(root,"DRAG RIGHT SIDE TO LOOK",13,new Color(.8f,.88f,.92f),TextAnchor.MiddleCenter,new Vector2(.74f,.04f),new Vector2(.74f,.04f));
+            Label(root,"DRAG RIGHT SIDE TO LOOK",13,new Color(.8f,.88f,.92f),TextAnchor.MiddleCenter,new Vector2(.74f,.04f),new Vector2(.74f,.04f),new Vector2(350,32));
+            BuildMainMenu(root);
+        }
+
+        private void BuildMainMenu(RectTransform root)
+        {
+            Image shade = Panel(root,"Main Menu Overlay",Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,new Color(.015f,.035f,.06f,.94f));
+            menuOverlay = shade.gameObject;
+            Label(shade.rectTransform,"NEXO",56,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.69f),new Vector2(.5f,.69f),new Vector2(700,100));
+            Label(shade.rectTransform,"CITY ROLEPLAY  •  OFFLINE PROTOTYPE",18,new Color(.4f,.82f,.9f),TextAnchor.MiddleCenter,new Vector2(.5f,.60f),new Vector2(.5f,.60f),new Vector2(700,48));
+            Text playLabel;
+            ButtonUi(shade.rectTransform,"ENTER CITY",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(420,78),new Vector2(0,-10),StartGame,out playLabel);
+            Text customizeLabel;
+            ButtonUi(shade.rectTransform,"CHARACTER STYLE",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(420,68),new Vector2(0,-108),OpenCustomize,out customizeLabel);
+            Label(shade.rectTransform,"MOBILE • LANDSCAPE • SINGLE PLAYER",14,new Color(.65f,.73f,.78f),TextAnchor.MiddleCenter,new Vector2(.5f,.18f),new Vector2(.5f,.18f),new Vector2(600,36));
+        }
+
+        private void StartGame()
+        {
+            if(menuOverlay!=null) menuOverlay.SetActive(false);
+            Message("Welcome to the city. Walk to the car or start a delivery.");
+        }
+
+        private void OpenCustomize()
+        {
+            if(customizePanel!=null) Destroy(customizePanel);
+            Image panel=Panel(menuOverlay.GetComponent<RectTransform>(),"Character Style Panel",Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,new Color(.02f,.045f,.07f,.98f));
+            customizePanel=panel.gameObject;
+            Label(panel.rectTransform,"CHOOSE YOUR STYLE",34,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.72f),new Vector2(.5f,.72f),new Vector2(600,70));
+            Color[] styles={new Color(.12f,.48f,.85f),new Color(.78f,.28f,.18f),new Color(.18f,.58f,.39f),new Color(.48f,.35f,.72f)};
+            string[] names={"OCEAN","EMBER","MINT","VIOLET"};
+            for(int i=0;i<styles.Length;i++)
+            {
+                int selected=i;
+                Text option;
+                ButtonUi(panel.rectTransform,names[i],new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(330,58),new Vector2(0,100-i*72),styles[i],()=>SetCharacterStyle(selected),out option);
+            }
+            Text back;
+            ButtonUi(panel.rectTransform,"BACK",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(330,58),new Vector2(0,-235),new Color(.16f,.22f,.3f),CloseCustomize,out back);
+        }
+
+        private void SetCharacterStyle(int index)
+        {
+            Color[] styles={new Color(.12f,.48f,.85f),new Color(.78f,.28f,.18f),new Color(.18f,.58f,.39f),new Color(.48f,.35f,.72f)};
+            index=Mathf.Clamp(index,0,styles.Length-1);
+            playerRenderer.material.color=styles[index];
+            PlayerPrefs.SetInt("nexo_character_style",index);
+            PlayerPrefs.Save();
+            Message("Character style saved.");
+        }
+
+        private void CloseCustomize()
+        {
+            if(customizePanel!=null) Destroy(customizePanel);
+            customizePanel=null;
         }
 
         private void StartJob()
@@ -333,10 +390,10 @@ namespace Nexo.Core
             Image image=obj.GetComponent<Image>();image.color=color;return image;
         }
 
-        private Text Label(RectTransform parent,string value,int size,Color color,TextAnchor align,Vector2 amin,Vector2 amax)
+        private Text Label(RectTransform parent,string value,int size,Color color,TextAnchor align,Vector2 amin,Vector2 amax,Vector2 dimensions=default(Vector2))
         {
             GameObject obj=new GameObject("Text",typeof(RectTransform),typeof(Text));obj.transform.SetParent(parent,false);
-            RectTransform r=obj.GetComponent<RectTransform>();r.anchorMin=amin;r.anchorMax=amax;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
+            RectTransform r=obj.GetComponent<RectTransform>();r.anchorMin=amin;r.anchorMax=amax;r.sizeDelta=dimensions;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
             Text t=obj.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
             t.fontSize=size;t.color=color;t.alignment=align;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Overflow;t.raycastTarget=false;
             return t;
