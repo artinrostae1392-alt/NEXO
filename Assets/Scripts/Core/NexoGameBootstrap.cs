@@ -460,7 +460,8 @@ namespace Nexo.Core
         {
             PlayerPrefs.SetInt(SaveMoney, money);
             PlayerPrefs.SetFloat(SaveHunger,hunger);PlayerPrefs.SetFloat(SaveThirst,thirst);
-            PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);\n            PlayerPrefs.SetInt(SaveHotel,hotelRoomRented?1:0);
+            PlayerPrefs.SetFloat(SaveRest,rest);PlayerPrefs.SetFloat(SaveHealth,health);
+            PlayerPrefs.SetInt(SaveHotel,hotelRoomRented?1:0);
             Vector3 position = driving ? car.transform.position : player.position;
             PlayerPrefs.SetFloat(SaveX, position.x);
             PlayerPrefs.SetFloat(SaveZ, position.z);
