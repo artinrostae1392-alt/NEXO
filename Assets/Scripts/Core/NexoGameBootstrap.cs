@@ -41,6 +41,27 @@ namespace Nexo.Core
         private Text economyStatus;
         private int breadCount, sandwichCount, soupCount;
         private bool bakerJob, chefJob;
+        private GameObject careersPanel;
+        private Text careersStatus;
+        private int selectedCareer=-1;
+        private float nextCareerWorkAt;
+        private readonly string[] careerNames = {"Fuel Producer","Fuel Tanker Driver","Miner","Carpenter","Fisher","Farmer","Mechanic","Taxi Driver","Construction Worker","Recycler"};
+        private readonly string[] careerTasks = {
+            "Process crude oil into fuel at the refinery.",
+            "Deliver a fuel shipment to a city gas station.",
+            "Collect mineral orders from the mine.",
+            "Build furniture for local customers.",
+            "Catch fish and deliver the order to a restaurant.",
+            "Harvest crops and deliver fresh produce.",
+            "Complete a vehicle service request.",
+            "Pick up a passenger and complete the taxi route.",
+            "Deliver materials to an active building site.",
+            "Collect sorted waste and deliver it to the recycling center."
+        };
+        private readonly int[] careerCosts = {420,260,220,240,180,200,350,160,280,150};
+        private readonly int[] careerRewards = {145,115,90,105,85,95,135,80,120,75};
+        private readonly string[] careerKeys = {"fuel_producer","fuel_driver","miner","carpenter","fisher","farmer","mechanic","taxi","builder","recycler"};
+        private bool[] careerOwned = new bool[10];
         private float messageEnd;
 
         private void Start()
@@ -62,6 +83,7 @@ namespace Nexo.Core
             hotelRoomRented=PlayerPrefs.GetInt(SaveHotel,0)==1;
             breadCount=PlayerPrefs.GetInt(SaveBread,0); sandwichCount=PlayerPrefs.GetInt(SaveSandwich,0); soupCount=PlayerPrefs.GetInt(SaveSoup,0);
             bakerJob=PlayerPrefs.GetInt(SaveBaker,0)==1; chefJob=PlayerPrefs.GetInt(SaveChef,0)==1;
+            for(int i=0;i<careerOwned.Length;i++) careerOwned[i]=PlayerPrefs.GetInt("nexo_career_"+careerKeys[i],0)==1;
             BuildLighting();
             BuildCity();
             BuildHotel();
@@ -328,6 +350,7 @@ namespace Nexo.Core
             ButtonUi(root,"BUY MEAL $80",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(130,55),BuyFood,out _);
             ButtonUi(root,"BUY WATER $15",new Vector2(0,0),new Vector2(0,0),new Vector2(190,58),new Vector2(335,55),BuyWater,out _);
             ButtonUi(root,"JOBS & FOOD MARKET",new Vector2(0,0),new Vector2(0,0),new Vector2(300,58),new Vector2(520,55),OpenEconomy,out _);
+            ButtonUi(root,"10 CITY CAREERS",new Vector2(0,0),new Vector2(0,0),new Vector2(260,58),new Vector2(790,55),OpenCareers,out _);
             ButtonUi(root,"RENT HOTEL $120",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(260,58),new Vector2(0,55),RentHotel,out _);
             ButtonUi(root,"REST IN ROOM",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(220,58),new Vector2(0,120),RestInHotel,out _);
             ButtonUi(root,"DELIVERY JOB",new Vector2(0,1),new Vector2(0,1),new Vector2(300,70),new Vector2(170,-160),StartJob,out jobLabel);
@@ -468,6 +491,64 @@ namespace Nexo.Core
         private void BuySystemSandwich(){if(money<95){Message("System sandwich costs $95.");return;}money-=95;hunger=Mathf.Min(100,hunger+55);SaveProgress();RefreshMoney();RefreshNeeds();RefreshEconomy();Message("System sandwich purchased.");}
         private void BuySystemSoup(){if(money<110){Message("System soup costs $110.");return;}money-=110;hunger=Mathf.Min(100,hunger+60);SaveProgress();RefreshMoney();RefreshNeeds();RefreshEconomy();Message("System soup purchased.");}
 
+
+        private void OpenCareers()
+        {
+            if(careersPanel!=null){careersPanel.SetActive(true);RefreshCareers();return;}
+            Image panel=Panel(hudRoot,"City Careers Panel",Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,new Color(.012f,.03f,.05f,.98f));
+            careersPanel=panel.gameObject;
+            Label(panel.rectTransform,"NEXO CITY CAREERS",34,Color.white,TextAnchor.MiddleCenter,new Vector2(.5f,.92f),new Vector2(.5f,.92f),new Vector2(900,65));
+            careersStatus=Label(panel.rectTransform,"Choose a career to see its work task.",17,new Color(.78f,.9f,.94f),TextAnchor.MiddleCenter,new Vector2(.5f,.79f),new Vector2(.5f,.79f),new Vector2(1100,100));
+            for(int i=0;i<careerNames.Length;i++)
+            {
+                int index=i;
+                int col=i%2, row=i/2;
+                Vector2 pos=new Vector2(col==0?-245:245,155-row*76);
+                ButtonUi(panel.rectTransform,careerNames[i],new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(430,58),pos,()=>SelectCareer(index),out _);
+            }
+            ButtonUi(panel.rectTransform,"WORK TASK",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(330,65),new Vector2(-190,-235),WorkCareer,out _);
+            ButtonUi(panel.rectTransform,"CLOSE",new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(250,65),new Vector2(190,-235),CloseCareers,out _);
+            RefreshCareers();
+        }
+
+        private void SelectCareer(int index)
+        {
+            selectedCareer=Mathf.Clamp(index,0,careerNames.Length-1);
+            if(!careerOwned[selectedCareer])
+            {
+                if(money<careerCosts[selectedCareer]){Message(careerNames[selectedCareer]+" costs $"+careerCosts[selectedCareer]+".");RefreshCareers();return;}
+                money-=careerCosts[selectedCareer];
+                careerOwned[selectedCareer]=true;
+                PlayerPrefs.SetInt("nexo_career_"+careerKeys[selectedCareer],1);
+                RefreshMoney();
+                Message(careerNames[selectedCareer]+" career unlocked.");
+            }
+            RefreshCareers();
+        }
+
+        private void WorkCareer()
+        {
+            if(selectedCareer<0){Message("Select a career first.");return;}
+            if(!careerOwned[selectedCareer]){Message("Unlock this career first.");return;}
+            if(Time.time<nextCareerWorkAt){Message("Your next work order is not ready yet.");return;}
+            nextCareerWorkAt=Time.time+15f;
+            int earned=careerRewards[selectedCareer];
+            money+=earned;
+            RefreshMoney();
+            RefreshCareers();
+            Message(careerNames[selectedCareer]+" task completed. Earned $"+earned+".");
+        }
+
+        private void RefreshCareers()
+        {
+            if(careersStatus==null)return;
+            if(selectedCareer<0){careersStatus.text="Cash: $"+money.ToString("N0")+"\\nSelect one of the 10 careers below. Each career has a permanent unlock.";return;}
+            int i=selectedCareer;
+            careersStatus.text=careerNames[i]+"\\n"+careerTasks[i]+"\\n"+(careerOwned[i]?"UNLOCKED":"Unlock cost: $"+careerCosts[i])+"  |  Task reward: $"+careerRewards[i]+"  |  Work cooldown: 15 sec";
+        }
+
+        private void CloseCareers(){if(careersPanel!=null)careersPanel.SetActive(false);}
+
         private void StartJob()
         {
             if(jobActive){Message("Complete your current delivery first.");return;}
@@ -520,6 +601,7 @@ namespace Nexo.Core
             PlayerPrefs.SetInt(SaveHotel,hotelRoomRented?1:0);
             PlayerPrefs.SetInt(SaveBread,breadCount);PlayerPrefs.SetInt(SaveSandwich,sandwichCount);PlayerPrefs.SetInt(SaveSoup,soupCount);
             PlayerPrefs.SetInt(SaveBaker,bakerJob?1:0);PlayerPrefs.SetInt(SaveChef,chefJob?1:0);
+            for(int i=0;i<careerOwned.Length;i++) PlayerPrefs.SetInt("nexo_career_"+careerKeys[i],careerOwned[i]?1:0);
             Vector3 position = driving ? car.transform.position : player.position;
             PlayerPrefs.SetFloat(SaveX, position.x);
             PlayerPrefs.SetFloat(SaveZ, position.z);
