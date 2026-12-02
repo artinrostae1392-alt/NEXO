@@ -18,6 +18,9 @@ namespace Nexo.Core
         private Renderer playerRenderer;
         private Text moneyLabel, messageLabel, carLabel, jobLabel;
         private int money = 15000, reward;
+        private const string SaveMoney = "nexo_money";
+        private const string SaveX = "nexo_player_x";
+        private const string SaveZ = "nexo_player_z";
         private bool driving, jobActive;
         private Vector3 destination;
         private Transform beacon;
@@ -35,9 +38,11 @@ namespace Nexo.Core
             RenderSettings.fogColor = new Color(.67f,.75f,.82f);
             RenderSettings.fogStartDistance = 75f;
             RenderSettings.fogEndDistance = 180f;
+            money = PlayerPrefs.GetInt(SaveMoney, 15000);
             BuildLighting();
             BuildCity();
             BuildPlayer();
+            player.position = new Vector3(PlayerPrefs.GetFloat(SaveX, 4f), 0f, PlayerPrefs.GetFloat(SaveZ, -14f));
             BuildCar();
             BuildHud();
             Message("Welcome to NEXO City. Explore the district and take a delivery job.");
@@ -54,6 +59,7 @@ namespace Nexo.Core
                     if (beacon != null) Destroy(beacon.gameObject);
                     money += reward;
                     moneyLabel.text = "$" + money.ToString("N0");
+                    SaveProgress();
                     jobLabel.text = "NEW DELIVERY";
                     Message("Delivery complete  +$" + reward.ToString("N0"));
                 }
@@ -268,6 +274,18 @@ namespace Nexo.Core
         }
 
         private void Message(string value){messageLabel.text=value;messageEnd=Time.time+4.5f;}
+
+        private void SaveProgress()
+        {
+            PlayerPrefs.SetInt(SaveMoney, money);
+            Vector3 position = driving ? car.transform.position : player.position;
+            PlayerPrefs.SetFloat(SaveX, position.x);
+            PlayerPrefs.SetFloat(SaveZ, position.z);
+            PlayerPrefs.Save();
+        }
+
+        private void OnApplicationPause(bool paused) { if (paused) SaveProgress(); }
+        private void OnApplicationQuit() { SaveProgress(); }
 
         private void ButtonUi(RectTransform parent,string title,Vector2 amin,Vector2 amax,Vector2 size,Vector2 pos,UnityEngine.Events.UnityAction action,out Text label)
         {
