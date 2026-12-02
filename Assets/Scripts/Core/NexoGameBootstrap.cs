@@ -649,17 +649,27 @@ namespace Nexo.Core
 
         private void RefuelVehicle()
         {
-            if(!driving || activeVehicle==null){Message("Enter a vehicle before refueling.");return;}
-            if(Vector3.Distance(activeVehicle.transform.position,fuelStationPosition)>16f)
-            {Message("Drive to the NEXO fuel station first.");return;}
-            float missing=activeVehicle.FuelCapacity-activeVehicle.Fuel;
+            NexoVehicleController target=activeVehicle;
+            if(!driving || target==null)
+            {
+                target=null; float nearestDistance=12f;
+                if(vehicles!=null) foreach(NexoVehicleController vehicle in vehicles)
+                {
+                    float distance=Vector3.Distance(player.position,vehicle.transform.position);
+                    if(distance<nearestDistance){nearestDistance=distance;target=vehicle;}
+                }
+            }
+            if(target==null){Message("Stand near a vehicle at the fuel station.");return;}
+            if(Vector3.Distance(target.transform.position,fuelStationPosition)>16f)
+            {Message("Bring the vehicle to the NEXO fuel station first.");return;}
+            float missing=target.FuelCapacity-target.Fuel;
             if(missing<.5f){Message("The tank is already full.");return;}
             int cost=Mathf.CeilToInt(missing*2f);
             if(money<cost){Message("You need $"+cost+" to fill this tank.");return;}
             money-=cost;
-            activeVehicle.AddFuel(missing);
+            target.AddFuel(missing);
             RefreshMoney();RefreshFuelLabel();
-            Message("Tank filled: "+missing.ToString("0")+" L. Paid $"+cost+".");
+            Message(target.name+" refueled: "+missing.ToString("0")+" L. Paid $"+cost+".");
         }
 
         private void StartJob()
@@ -700,14 +710,14 @@ namespace Nexo.Core
                 if(!nearest.HasFuel){Message("This vehicle is out of fuel. Take it to a fuel station.");return;}
                 activeVehicle=nearest; car=nearest; driving=true; motor.SetMoveInput(Vector2.zero); motor.enabled=false; playerRenderer.enabled=false;
                 activeVehicle.SetOccupied(true); rig.SetTarget(activeVehicle.transform); carLabel.text="EXIT VEHICLE";
-                Message("Driving: "+activeVehicle.name+". Fuel "+activeVehicle.Fuel.ToString("0")+" / "+activeVehicle.FuelCapacity.ToString("0"));
+                RefreshFuelLabel(); Message("Driving: "+activeVehicle.name+". Fuel "+activeVehicle.Fuel.ToString("0")+" / "+activeVehicle.FuelCapacity.ToString("0"));
             }
             else
             {
                 driving=false; activeVehicle.SetDriveInput(Vector2.zero); activeVehicle.SetOccupied(false);
                 player.position=activeVehicle.transform.position+activeVehicle.transform.right*2.2f+Vector3.up*.1f;
                 playerRenderer.enabled=true; motor.enabled=true; rig.SetTarget(player);
-                activeVehicle=null; carLabel.text="ENTER VEHICLE"; Message("You left the vehicle.");
+                activeVehicle=null; carLabel.text="ENTER VEHICLE"; RefreshFuelLabel(); Message("You left the vehicle.");
             }
         }
 
