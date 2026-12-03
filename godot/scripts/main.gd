@@ -35,6 +35,8 @@ var save_timer := 0.0
 var career_panel: Panel
 var career_status: Label
 var beacon_node: MeshInstance3D
+var saved_position := Vector3(4, 0, -14)
+var saved_fuel_data: Dictionary = {}
 var touch_move_id := -1
 var last_touch := Vector2.ZERO
 
@@ -44,6 +46,7 @@ func _ready() -> void:
 		owned_careers.resize(CAREER_NAMES.size())
 	_build_world()
 	_build_player()
+	player.global_position = saved_position
 	_build_vehicles()
 	_build_ui()
 	_update_hud()
@@ -203,6 +206,7 @@ func _build_pedestrians() -> void:
 		shape.radius = 0.31
 		shape.height = 1.8
 		col.shape = shape
+		col.position.y = 0.9
 		npc.add_child(col)
 		npc.global_position = routes[i][0]
 		npc.set_meta("route", routes[i])
@@ -267,7 +271,7 @@ func _create_vehicle(title: String, pos: Vector3, paint: Color, capacity: float,
 	collision.shape = box
 	body.add_child(collision)
 	body.global_position = pos
-	body.set_meta("fuel", capacity)
+	body.set_meta("fuel", float(saved_fuel_data.get(title, capacity)))
 	body.set_meta("capacity", capacity)
 	body.set_meta("consumption", consumption)
 	body.set_meta("title", title)
@@ -506,19 +510,14 @@ func _load_save() -> void:
 	thirst = float(cfg.get_value("player", "thirst", 100.0))
 	rest = float(cfg.get_value("player", "rest", 100.0))
 	health = float(cfg.get_value("player", "health", 100.0))
-	var saved := cfg.get_value("player", "position", Vector3(4,0,-14))
+	var saved = cfg.get_value("player", "position", Vector3(4,0,-14))
 	if saved is Vector3:
-		if player:
-			player.global_position = saved
+		saved_position = saved
 	var saved_careers: Array = cfg.get_value("careers", "owned", [])
 	owned_careers.clear()
 	for i in range(CAREER_NAMES.size()):
 		owned_careers.append(bool(saved_careers[i]) if i < saved_careers.size() else false)
-	var saved_fuel := cfg.get_value("vehicles", {})
-	for entry in vehicles:
-		var vehicle_node: CharacterBody3D = entry.node
-		if saved_fuel.has(str(vehicle_node.get_meta("title"))):
-			vehicle_node.set_meta("fuel", saved_fuel[str(vehicle_node.get_meta("title"))])
+	saved_fuel_data = cfg.get_value("vehicles", "", {})
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
