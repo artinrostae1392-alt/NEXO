@@ -498,7 +498,7 @@ func _save_game() -> void:
 	for entry in vehicles:
 		var v: CharacterBody3D = entry.node
 		fuel_data[str(v.get_meta("title"))] = v.get_meta("fuel")
-	cfg.set_value("vehicles", "", fuel_data)
+	cfg.set_value("vehicles", "fuel_data", fuel_data)
 	cfg.save(SAVE_PATH)
 
 func _load_save() -> void:
@@ -517,7 +517,7 @@ func _load_save() -> void:
 	owned_careers.clear()
 	for i in range(CAREER_NAMES.size()):
 		owned_careers.append(bool(saved_careers[i]) if i < saved_careers.size() else false)
-	saved_fuel_data = cfg.get_value("vehicles", "", {})
+	saved_fuel_data = cfg.get_value("vehicles", "fuel_data", {})
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
