@@ -31,12 +31,17 @@ var fuel_label: Label
 var joystick_origin := Vector2.ZERO
 var touch_move := Vector2.ZERO
 var touch_look_id := -1
+var save_timer := 0.0
+var career_panel: Panel
+var career_status: Label
+var beacon_node: MeshInstance3D
 var touch_move_id := -1
 var last_touch := Vector2.ZERO
 
 func _ready() -> void:
 	_load_save()
-	owned_careers.resize(CAREER_NAMES.size())
+	if owned_careers.size() != CAREER_NAMES.size():
+		owned_careers.resize(CAREER_NAMES.size())
 	_build_world()
 	_build_player()
 	_build_vehicles()
@@ -56,6 +61,8 @@ func _process(delta: float) -> void:
 		var actor := active_vehicle if driving else player
 		if actor.global_position.distance_to(job_target) < 4.5:
 			job_active = false
+			if is_instance_valid(beacon_node):
+				beacon_node.queue_free()
 			money += job_reward
 			_save_game()
 			_show_message("Delivery completed  +$%d" % job_reward)
@@ -66,7 +73,9 @@ func _process(delta: float) -> void:
 		rest = maxf(0.0, rest - delta * 0.018)
 		if hunger <= 0.0 or thirst <= 0.0 or rest <= 0.0:
 			health = maxf(0.0, health - delta * 0.08)
-		if int(Time.get_ticks_msec() / 1000.0) % 10 == 0:
+		save_timer += delta
+		if save_timer >= 10.0:
+			save_timer = 0.0
 			_save_game()
 
 func _physics_process(delta: float) -> void:
@@ -210,6 +219,7 @@ func _build_player() -> void:
 	shape.height = 1.9
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
+	collision.position.y = 0.95
 	player.add_child(collision)
 	var visual := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
@@ -354,7 +364,9 @@ func _start_job() -> void:
 	job_reward = clampi(140 + int(actor.global_position.distance_to(job_target) * 2.1), 140, 850)
 	job_active = true
 	_show_message("Delivery accepted. Reach the blue beacon for $%d." % job_reward)
-	_sphere("Delivery Beacon", job_target + Vector3.UP * 1.2, Vector3(2.2, 2.2, 2.2), Color(0.05, 0.72, 1.0))
+	if is_instance_valid(beacon_node):
+		beacon_node.queue_free()
+	beacon_node = _sphere("Delivery Beacon", job_target + Vector3.UP * 1.2, Vector3(2.2, 2.2, 2.2), Color(0.05, 0.72, 1.0))
 
 func _open_careers() -> void:
 	var dialog := AcceptDialog.new()
@@ -478,9 +490,11 @@ func _save_game() -> void:
 	cfg.set_value("player", "health", health)
 	cfg.set_value("player", "position", (active_vehicle if driving else player).global_position)
 	cfg.set_value("careers", "owned", owned_careers)
+	var fuel_data := {}
 	for entry in vehicles:
 		var v: CharacterBody3D = entry.node
-		cfg.set_value("vehicles", str(v.get_meta("title")), v.get_meta("fuel"))
+		fuel_data[str(v.get_meta("title"))] = v.get_meta("fuel")
+	cfg.set_value("vehicles", "", fuel_data)
 	cfg.save(SAVE_PATH)
 
 func _load_save() -> void:
@@ -496,7 +510,15 @@ func _load_save() -> void:
 	if saved is Vector3:
 		if player:
 			player.global_position = saved
-	owned_careers = cfg.get_value("careers", "owned", [])
+	var saved_careers: Array = cfg.get_value("careers", "owned", [])
+	owned_careers.clear()
+	for i in range(CAREER_NAMES.size()):
+		owned_careers.append(bool(saved_careers[i]) if i < saved_careers.size() else false)
+	var saved_fuel := cfg.get_value("vehicles", {})
+	for entry in vehicles:
+		var vehicle_node: CharacterBody3D = entry.node
+		if saved_fuel.has(str(vehicle_node.get_meta("title"))):
+			vehicle_node.set_meta("fuel", saved_fuel[str(vehicle_node.get_meta("title"))])
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
