@@ -32,7 +32,7 @@ var joystick_origin := Vector2.ZERO
 var touch_move := Vector2.ZERO
 var touch_look_id := -1
 var save_timer := 0.0
-var career_panel: Panel
+var career_panel: PopupPanel
 var career_status: Label
 var beacon_node: MeshInstance3D
 var saved_position := Vector3(4, 0, -14)
@@ -373,18 +373,43 @@ func _start_job() -> void:
 	beacon_node = _sphere("Delivery Beacon", job_target + Vector3.UP * 1.2, Vector3(2.2, 2.2, 2.2), Color(0.05, 0.72, 1.0))
 
 func _open_careers() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "NEXO City Careers"
-	dialog.dialog_text = "Cash: $%d\n\nChoose a career using the numbered buttons below the dialog." % money
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(500, 300))
+	if is_instance_valid(career_panel):
+		career_panel.queue_free()
+	career_panel = PopupPanel.new()
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(500, 560)
+	career_panel.add_child(frame)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 8)
+	frame.add_child(layout)
+	var heading := Label.new()
+	heading.text = "NEXO CITY CAREERS  |  CASH: $%d" % money
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 22)
+	layout.add_child(heading)
+	var hint := Label.new()
+	hint.text = "Unlock a career, then select it again to complete a work order."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(hint)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+	var choices := VBoxContainer.new()
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(choices)
 	for i in range(CAREER_NAMES.size()):
 		var b := Button.new()
-		b.text = "%d. %s — $%d unlock / $%d reward" % [i + 1, CAREER_NAMES[i], CAREER_COSTS[i], CAREER_REWARDS[i]]
-		b.position = Vector2(390, 170 + i * 42)
-		b.size = Vector2(560, 38)
+		var state := "OWNED" if owned_careers[i] else "UNLOCK"
+		b.text = "%s  |  %s  |  $%d to unlock  |  +$%d per task" % [state, CAREER_NAMES[i], CAREER_COSTS[i], CAREER_REWARDS[i]]
+		b.custom_minimum_size.y = 48
 		b.pressed.connect(_select_career.bind(i))
-		get_tree().current_scene.add_child(b)
+		choices.add_child(b)
+	var close := Button.new()
+	close.text = "CLOSE"
+	close.pressed.connect(career_panel.hide)
+	layout.add_child(close)
+	add_child(career_panel)
+	career_panel.popup_centered(Vector2i(520, 580))
 
 func _select_career(index: int) -> void:
 	selected_career = index
@@ -531,18 +556,27 @@ func _input(event: InputEvent) -> void:
 			_refuel()
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if event.position.x < get_viewport().size.x * 0.4:
+			if event.position.x < get_viewport().get_visible_rect().size.x * 0.42:
 				touch_move_id = event.index
+				joystick_origin = event.position
+				touch_move = Vector2.ZERO
 			else:
 				touch_look_id = event.index
 				last_touch = event.position
 		else:
 			if event.index == touch_move_id:
 				touch_move_id = -1
+				touch_move = Vector2.ZERO
 				move_axis = Vector2.ZERO
 			if event.index == touch_look_id:
 				touch_look_id = -1
 				look_axis = 0.0
 	if event is InputEventScreenDrag:
-		if event.index == touch_look_id:
-			look_axis = event.relative.x / 30.0
+		if event.index == touch_move_id:
+			touch_move = ((event.position - joystick_origin) / 78.0).limit_length(1.0)
+			move_axis = touch_move
+		elif event.index == touch_look_id:
+			camera_pivot.rotation.y -= event.relative.x * 0.006
+			if camera_pivot.get_child_count() > 0:
+				var cam := camera_pivot.get_child(0) as Camera3D
+				cam.rotation.x = clampf(cam.rotation.x - event.relative.y * 0.004, -0.65, 0.25)
