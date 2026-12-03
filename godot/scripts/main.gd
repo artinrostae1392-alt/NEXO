@@ -90,7 +90,8 @@ func _physics_process(delta: float) -> void:
 			active_vehicle.velocity.x = -sin(active_vehicle.rotation.y) * throttle * 12.0
 			active_vehicle.velocity.z = -cos(active_vehicle.rotation.y) * throttle * 12.0
 			active_vehicle.rotation.y -= steer * delta * 1.7 * signf(throttle if absf(throttle) > 0.05 else 1.0)
-			active_vehicle.set_meta("fuel", maxf(0.0, fuel - absf(throttle) * delta * 0.025))
+			var consumption := float(active_vehicle.get_meta("consumption", 0.025))
+			active_vehicle.set_meta("fuel", maxf(0.0, fuel - absf(throttle) * delta * consumption))
 		else:
 			active_vehicle.velocity.x = move_toward(active_vehicle.velocity.x, 0.0, delta * 10.0)
 			active_vehicle.velocity.z = move_toward(active_vehicle.velocity.z, 0.0, delta * 10.0)
